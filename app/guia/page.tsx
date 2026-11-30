@@ -75,7 +75,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Inicio (Home)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -84,7 +84,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Chats (WhatsApp / Instagram)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -93,7 +93,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Copi",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -102,7 +102,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Ventas ($)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -111,7 +111,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Inventario y productos",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -120,7 +120,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Compras y proveedores",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -129,7 +129,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Tareas y notificaciones",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -138,7 +138,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Agenda",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -147,7 +147,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Caja y reportes",
     app: "✓",
-    webApp: "",
+    webApp: "Próximamente",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -156,7 +156,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Multisucursal (cambiar sucursal)",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -165,7 +165,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Multisucursal (crear / editar / principal)",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "✓",
     admin: "—",
@@ -174,7 +174,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Integraciones (ver canales)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -183,7 +183,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Conectar WhatsApp / Instagram",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "—",
@@ -192,7 +192,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Quitar miembros del negocio",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "✓",
     admin: "—",
@@ -201,7 +201,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Negocios (cambiar / unirse)",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -210,7 +210,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Mi cuenta / actualizar perfil",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -219,7 +219,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Invitar miembro (QR)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "Solo empleados",
@@ -228,7 +228,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Configuración del negocio",
     app: "✓",
-    webApp: "",
+    webApp: "Solo dueño",
     owner: "✓",
     coOwner: "✓",
     admin: "—",
@@ -237,7 +237,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Privacidad y datos (ver)",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -246,7 +246,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Exportar / archivar / eliminar negocio",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "✓",
     coOwner: "—",
     admin: "—",
@@ -255,7 +255,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Salir del negocio",
     app: "✓",
-    webApp: "",
+    webApp: "—",
     owner: "—",
     coOwner: "✓",
     admin: "✓",
@@ -264,7 +264,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Ayuda y soporte",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -273,7 +273,7 @@ const ACCESS_ROWS: AccessRow[] = [
   {
     page: "Abrir sesión en el navegador",
     app: "✓",
-    webApp: "",
+    webApp: "✓",
     owner: "✓",
     coOwner: "✓",
     admin: "✓",
@@ -290,6 +290,236 @@ const ACCESS_HEADERS = [
   "Administrador",
   "Empleado",
 ] as const;
+
+type FlagRow = {
+  flag: string;
+  fallback: string;
+  controls: string;
+  where: string;
+};
+
+const FLAG_ROWS: FlagRow[] = [
+  {
+    flag: "account",
+    fallback: "Siempre activo",
+    controls: "Mi cuenta y el perfil.",
+    where: "La app lo fuerza en true. No se puede apagar desde el alta.",
+  },
+  {
+    flag: "browser_session",
+    fallback: "Siempre activo",
+    controls: "Abrir la sesión en el navegador.",
+    where: "La app lo fuerza en true. La fila de Más queda visible.",
+  },
+  {
+    flag: "help_privacy",
+    fallback: "Siempre activo",
+    controls: "Ayuda y Privacidad y datos.",
+    where: "La app lo fuerza en true.",
+  },
+  {
+    flag: "inbox",
+    fallback: "Siempre activo",
+    controls: "Chats: lista, búsqueda y el compositor.",
+    where: "La app lo fuerza en true y FeatureGate lo usa en la bandeja.",
+  },
+  {
+    flag: "integrations",
+    fallback: "Siempre activo",
+    controls: "Ver la pantalla de integraciones.",
+    where: "La app lo fuerza en true. Cada canal tiene su propio flag.",
+  },
+  {
+    flag: "tasks",
+    fallback: "Siempre activo",
+    controls: "Tareas.",
+    where: "La app lo fuerza en true, así que la fila de tareas queda visible.",
+  },
+  {
+    flag: "copi_enabled",
+    fallback: "Siempre activo",
+    controls: "La pantalla de Copi y el asistente de Inicio.",
+    where: "La app lo fuerza en true. El API de Copi lo exige junto con el flag de cada capacidad.",
+  },
+  {
+    flag: "copi_basic_reports",
+    fallback: "Siempre activo",
+    controls: "Resúmenes básicos de Copi.",
+    where: "La app lo fuerza en true.",
+  },
+  {
+    flag: "copi_freeform_questions",
+    fallback: "Siempre activo",
+    controls: "Preguntas libres a Copi.",
+    where: "La app lo fuerza en true. El API solo responde si copi_enabled y este flag están en true.",
+  },
+  {
+    flag: "commerce_pos",
+    fallback: "Activo",
+    controls: "Vender.",
+    where: "Más oculta la fila si está en false. La API de ventas no vuelve a leer este flag.",
+  },
+  {
+    flag: "commerce_inventory",
+    fallback: "Activo",
+    controls: "Gestionar stock, agregar producto y el acceso a inventario en Inicio.",
+    where: "Más y FeatureGate.",
+  },
+  {
+    flag: "commerce_lots",
+    fallback: "Activo",
+    controls: "Lotes y movimientos.",
+    where: "Más.",
+  },
+  {
+    flag: "commerce_purchases",
+    fallback: "Activo",
+    controls: "Cargar y gestionar compras.",
+    where: "Más.",
+  },
+  {
+    flag: "commerce_suppliers",
+    fallback: "Activo",
+    controls: "Proveedores.",
+    where: "Más.",
+  },
+  {
+    flag: "commerce_nav_shortcut",
+    fallback: "Activo",
+    controls: "Se guarda, pero no elige el atajo de la barra inferior.",
+    where: "El atajo visible sale de organizations.nav_shortcut. Ninguna pantalla lee este flag.",
+  },
+  {
+    flag: "billing_quotes",
+    fallback: "Activo",
+    controls: "Presupuestos.",
+    where: "Más.",
+  },
+  {
+    flag: "billing_invoices",
+    fallback: "Activo",
+    controls: "Facturas.",
+    where: "Más.",
+  },
+  {
+    flag: "billing_cash",
+    fallback: "Apagado",
+    controls: "Caja y el informe de caja.",
+    where: "Más. En la web-app la fila existe y dice Próximamente, sin mirar el flag.",
+  },
+  {
+    flag: "billing_arca",
+    fallback: "Activo",
+    controls: "Copi lo conoce como capacidad de facturación electrónica.",
+    where: "No oculta la pantalla de AFIP. Facturas usa billing_invoices.",
+  },
+  {
+    flag: "appointments",
+    fallback: "Apagado",
+    controls: "Agenda en Más y el bloque de turnos en Inicio.",
+    where: "Más y FeatureGate. Copi no llama las herramientas de turnos si está en false.",
+  },
+  {
+    flag: "notifications",
+    fallback: "Activo",
+    controls: "La lista de notificaciones y las alertas de Inicio.",
+    where: "Más y FeatureGate. No es un flag de base: se puede guardar en false.",
+  },
+  {
+    flag: "integrations_whatsapp",
+    fallback: "Activo",
+    controls: "La fila de WhatsApp en Integraciones.",
+    where: "Pantalla Integraciones. Conectar el canal sigue limitado por rol en la app.",
+  },
+  {
+    flag: "integrations_instagram",
+    fallback: "Activo",
+    controls: "La fila de Instagram.",
+    where: "Pantalla Integraciones.",
+  },
+  {
+    flag: "integrations_messenger",
+    fallback: "Activo",
+    controls: "La fila de Messenger.",
+    where: "Pantalla Integraciones.",
+  },
+  {
+    flag: "integrations_email",
+    fallback: "Activo",
+    controls: "La fila de email.",
+    where: "Se muestra igual, con el texto Próximamente.",
+  },
+  {
+    flag: "integrations_sms",
+    fallback: "Activo",
+    controls: "La fila de SMS.",
+    where: "Se muestra igual, con el texto Próximamente.",
+  },
+  {
+    flag: "multi_sucursales",
+    fallback: "Apagado",
+    controls: "Cambiar de sucursal. Crear, editar y marcar la principal sigue siendo solo dueño o co-dueño.",
+    where: "Configuración del negocio en la app. Enterprise no lo enciende solo: queda opt-in.",
+  },
+  {
+    flag: "copi_pro_agent",
+    fallback: "Activo. Pro y superiores lo dejan en true",
+    controls: "Las acciones de Copi que escriben datos (tareas, stock, caja, turnos).",
+    where: "El API lo exige para ejecutar acciones. La app trata copi_enabled como Copi Pro al listar preguntas, así que no las esconde con este flag.",
+  },
+  {
+    flag: "copi_voice",
+    fallback: "Activo. Pro y superiores lo dejan en true",
+    controls: "El micrófono de Copi.",
+    where: "FeatureGate de la app y el API de voz.",
+  },
+  {
+    flag: "copi_vision",
+    fallback: "Activo. Pro y superiores lo dejan en true",
+    controls: "Adjuntar una imagen en Copi.",
+    where: "FeatureGate de la app y el API de visión.",
+  },
+  {
+    flag: "copi_custom_reports",
+    fallback: "Activo. Pro y superiores lo dejan en true",
+    controls: "Reportes a medida de Copi.",
+    where: "API de reportes de Copi.",
+  },
+  {
+    flag: "services",
+    fallback: "Apagado",
+    controls: "Reservado para el escritorio de servicios.",
+    where: "Solo se guarda. Ninguna pantalla lo consulta.",
+  },
+];
+
+const FLAG_HEADERS = ["Flag", "Default", "Qué controla", "Dónde se aplica"] as const;
+
+function FeatureFlagTable() {
+  return (
+    <div className="guide-table-wrap guide-flag-table-wrap">
+      <table className="guide-flag-table">
+        <thead>
+          <tr>
+            {FLAG_HEADERS.map((h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {FLAG_ROWS.map((row) => (
+            <tr key={row.flag}>
+              <td data-label="Flag">{row.flag}</td>
+              <td data-label="Default">{row.fallback}</td>
+              <td data-label="Qué controla">{row.controls}</td>
+              <td data-label="Dónde se aplica">{row.where}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function AccessMatrixTable() {
   return (
@@ -393,6 +623,9 @@ export default function GuiaPage() {
             </li>
             <li>
               <a href="#accesos">Accesos por rol</a>
+            </li>
+            <li>
+              <a href="#feature-flags">Feature flags</a>
             </li>
           </ol>
         </nav>
@@ -1170,16 +1403,66 @@ export default function GuiaPage() {
           <strong>Empleado</strong>.
         </p>
         <p>
-          La columna <strong>Web-app</strong> queda vacía por ahora: ese producto
-          todavía no está disponible. Cuando se lance, completaremos ahí qué se ve
-          en el navegador.
+          La columna <strong>Web-app</strong> describe{" "}
+          <a href="https://web.nexolia.com.ar">web.nexolia.com.ar</a>, la sesión de
+          escritorio que se abre desde el celular. Las columnas de rol describen la
+          app. La web-app no repite ese filtro, salvo Configuración del negocio, que
+          ahí abre solo si la sesión es dueño: esa sesión no distingue co-dueño.
+          Invitar miembro y conectar WhatsApp se muestran a quien tenga la sesión
+          abierta.
         </p>
         <p className="guide-note">
-          ✓ = acceso · — = sin acceso. Algunas filas dependen además de que el módulo
-          esté activo en el plan del negocio (por ejemplo Caja o Multisucursal).
+          ✓ = acceso en esa columna · — = sin acceso, o pantalla que no está ·
+          Próximamente = la fila está en el menú y todavía no funciona.
+          Si un módulo está apagado, la app esconde la fila para todos los roles.
+          El detalle de cada flag está en{" "}
+          <a href="#feature-flags">cómo se implementa un feature flag</a>.
         </p>
 
         <AccessMatrixTable />
+
+        <h2 id="feature-flags">16. Cómo se implementa un feature flag</h2>
+        <p>
+          Un feature flag dice si el negocio tiene un módulo. El rol dice quién
+          puede hacer una acción de cuenta. Dueño y empleado ven los mismos módulos.
+        </p>
+        <ol>
+          <li>
+            En el alta de <a href="/comenzar">/comenzar</a> los módulos elegidos se
+            guardan en el lead, no en el vertical.
+          </li>
+          <li>
+            Al crear el negocio, se mezclan los flags del plan con los del lead.
+            Después se vuelven a aplicar los del plan: en Pro, Enterprise, Max y
+            Advanced, <strong>copi_pro_agent</strong>, <strong>copi_voice</strong>,{" "}
+            <strong>copi_vision</strong> y <strong>copi_custom_reports</strong> quedan
+            en true aunque el alta haya elegido Copi básico.
+          </li>
+          <li>
+            El resultado se guarda en <strong>organizations.feature_flags</strong>{" "}
+            (jsonb). El dashboard del dueño lo devuelve como <strong>features</strong>.
+          </li>
+          <li>
+            La app completa lo que falte con el default y fuerza en true los flags
+            de base: cuenta, sesión de navegador, ayuda, chats, integraciones,
+            tareas, Copi, reportes básicos y preguntas libres.
+          </li>
+          <li>
+            Más esconde la fila cuyo flag está en false. Las pantallas usan el mismo
+            mapa para no renderizar el bloque. Copi, en el servidor, lee el jsonb
+            otra vez antes de responder, de usar voz o visión, o de consultar turnos.
+          </li>
+          <li>
+            La web-app no lee estos flags. Si la pantalla está en su menú, se muestra
+            igual.
+          </li>
+        </ol>
+        <p className="guide-note">
+          Default es el valor cuando el negocio no trae ese flag. “Siempre activo”
+          significa que la app lo deja en true aunque el jsonb diga false.
+        </p>
+
+        <FeatureFlagTable />
 
         <p className="guide-cta">
           ¿Todavía no tenés negocio?{" "}

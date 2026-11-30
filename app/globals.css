@@ -2107,6 +2107,23 @@ table.data a:hover {
   text-align: center;
   white-space: nowrap;
 }
+.guide-flag-table-wrap {
+  margin-top: 1rem;
+}
+.guide-flag-table {
+  min-width: 52rem;
+}
+.guide-flag-table th,
+.guide-flag-table td {
+  text-align: left;
+  white-space: normal;
+  vertical-align: top;
+}
+.guide-flag-table th:first-child,
+.guide-flag-table td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
 .scroll-top-btn {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
@@ -2200,7 +2217,8 @@ table.data a:hover {
     font-weight: 700;
     color: var(--navy);
   }
-  .guide-access-table {
+  .guide-access-table,
+  .guide-flag-table {
     min-width: 0;
   }
   .guide-access-table th:not(:first-child),
