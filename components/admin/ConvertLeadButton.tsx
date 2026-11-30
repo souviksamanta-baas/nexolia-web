@@ -9,10 +9,12 @@ export function ConvertLeadButton({
   leadId,
   orgName,
   ownerEmail,
+  verticalSlugs,
 }: {
   leadId: string;
   orgName: string;
   ownerEmail: string;
+  verticalSlugs?: string[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,7 @@ export function ConvertLeadButton({
       await adminApi.convertLead(token, leadId, {
         orgName,
         ownerEmail,
+        ...(verticalSlugs && verticalSlugs.length > 0 ? { verticalSlugs } : {}),
       });
       router.refresh();
     } catch (err) {

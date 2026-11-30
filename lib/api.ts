@@ -215,6 +215,7 @@ export interface AdminLead {
   createdAt: string;
   organizationId?: string | null;
   orgName?: string | null;
+  verticalSlugs?: string[];
 }
 
 export interface AdminOrganization {
@@ -241,6 +242,8 @@ export interface AdminOrganization {
   archivedAt?: string | null;
   /** Present for hard-deleted tombstones reconstructed from admin audit. */
   deletedAt?: string | null;
+  verticalLabel?: string;
+  verticals?: Array<{ displayName: string; id: string; slug: string }>;
 }
 
 export interface AdminUser {
@@ -328,7 +331,13 @@ export const adminApi = {
   convertLead: (
     token: string,
     leadId: string,
-    input: { orgName: string; ownerEmail: string; ownerName?: string; plan?: string },
+    input: {
+      orgName: string;
+      ownerEmail: string;
+      ownerName?: string;
+      plan?: string;
+      verticalSlugs?: string[];
+    },
   ) =>
     apiFetch<{ organizationId: string }>(`/admin/leads/${leadId}/convert`, {
       token,
@@ -388,7 +397,14 @@ export const adminApi = {
 
   createOrganization: (
     token: string,
-    input: { name: string; plan?: string; ownerEmail?: string; ownerName?: string },
+    input: {
+      name: string;
+      ownerEmail?: string;
+      ownerName?: string;
+      plan?: string;
+      verticalSlug?: string;
+      verticalSlugs?: string[];
+    },
   ) =>
     apiFetch<AdminOrganization>("/admin/organizations", {
       token,

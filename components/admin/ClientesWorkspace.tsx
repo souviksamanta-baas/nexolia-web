@@ -15,6 +15,7 @@ export interface ClientRow {
   location?: string;
   organizationId?: string | null;
   createdAt?: string;
+  verticalSlugs?: string[];
 }
 
 function isPendingLead(row: ClientRow): boolean {
@@ -221,6 +222,7 @@ export function ClientesWorkspace({
                     leadId={active.id}
                     orgName={active.name}
                     ownerEmail={active.contact}
+                    verticalSlugs={active.verticalSlugs}
                   />
                   <RejectLeadButton leadId={active.id} orgName={active.name} />
                 </>

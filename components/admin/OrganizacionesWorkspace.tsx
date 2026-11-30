@@ -11,6 +11,7 @@ import {
 import { ProvisionOpenAiKeyButton } from "@/components/admin/ProvisionOpenAiKeyButton";
 import { OrgLifecycleActions } from "@/components/admin/OrgLifecycleActions";
 import { OrganizacionesTabs } from "@/components/admin/OrganizacionesTabs";
+import { CreateOrganizationForm } from "@/components/admin/CreateOrganizationForm";
 
 function StatusBadge({ org }: { org: AdminOrganization }) {
   const state = resolveOrgLifecycleState(org);
@@ -76,6 +77,9 @@ export function OrganizacionesWorkspace({
         />
       )}
 
+      <div style={{ padding: "0 0 0.75rem" }}>
+        <CreateOrganizationForm />
+      </div>
       <aside className="detail-panel">
         {active ? (
           <>
@@ -105,6 +109,10 @@ export function OrganizacionesWorkspace({
                 </div>
               ) : (
                 <>
+                  <div>
+                    <dt>Verticales</dt>
+                    <dd>{active.verticalLabel || "—"}</dd>
+                  </div>
                   <div>
                     <dt>Owner</dt>
                     <dd>

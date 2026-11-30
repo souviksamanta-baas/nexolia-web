@@ -86,6 +86,7 @@ function leadToRow(lead: AdminLead): ClientRow {
     location: lead.categoria || undefined,
     organizationId: lead.organizationId,
     createdAt: lead.createdAt,
+    verticalSlugs: lead.verticalSlugs,
   };
 }
 
