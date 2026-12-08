@@ -2111,7 +2111,7 @@ table.data a:hover {
   margin-top: 1rem;
 }
 .guide-flag-table {
-  min-width: 52rem;
+  min-width: 78rem;
 }
 .guide-flag-table th,
 .guide-flag-table td {
@@ -2122,6 +2122,12 @@ table.data a:hover {
 .guide-flag-table th:first-child,
 .guide-flag-table td:first-child {
   font-weight: 600;
+  white-space: nowrap;
+}
+.guide-flag-table thead tr:first-child th[colspan],
+.guide-flag-table thead tr:nth-child(2) th,
+.guide-flag-table td:nth-child(n + 5) {
+  text-align: center;
   white-space: nowrap;
 }
 .scroll-top-btn {
@@ -2220,6 +2226,11 @@ table.data a:hover {
   .guide-access-table,
   .guide-flag-table {
     min-width: 0;
+  }
+  .guide-flag-table thead tr:nth-child(2) th,
+  .guide-flag-table td:nth-child(n + 5) {
+    text-align: left;
+    white-space: normal;
   }
   .guide-access-table th:not(:first-child),
   .guide-access-table td:not(:first-child) {
