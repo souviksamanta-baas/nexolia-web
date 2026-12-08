@@ -1543,6 +1543,62 @@ table.data a:hover {
   color: var(--navy);
   border-bottom-color: var(--navy);
 }
+.steps button.step-jump {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.steps button.step-jump:hover {
+  color: var(--navy);
+}
+.yes-no {
+  border: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+.yes-no legend {
+  font-weight: 650;
+  font-size: 0.95rem;
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+.yes-no-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+.module-questions {
+  margin-top: 1.35rem;
+}
+.enterprise-force-note {
+  margin: 1rem 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--navy);
+  font-size: 0.9rem;
+}
+.onboard-plan.is-disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: var(--surface);
+}
+.plan-lock-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--navy);
+}
 .onboard-card {
   background: var(--surface);
   border: 1px solid var(--border);

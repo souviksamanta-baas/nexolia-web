@@ -4,7 +4,7 @@
  * (`apps/mobile/src/types/features.ts`) so staff conversion can apply them 1:1.
  *
  * Baseline flags (always on) are merged at submit via `buildLeadFeatureFlags`.
- * Copi options are a separate paso (Paso 3).
+ * Paso 2 shows high-level modules only. Copi is a separate paso.
  */
 
 export type FeatureFlagKey =
@@ -19,6 +19,10 @@ export type FeatureFlagKey =
   | "billing_arca"
   | "billing_cash"
   | "appointments"
+  | "services"
+  | "gastronomy"
+  | "hoteleria"
+  | "public_site"
   | "copi_pro_agent"
   | "copi_voice"
   | "copi_vision"
@@ -45,7 +49,73 @@ export interface FeatureServiceOption {
   disabledHint?: string;
 }
 
-/** Paso 2 — servicios (sin Copi ni canales; canales van en baseline). */
+export type ModuleId =
+  | "gastronomia"
+  | "hoteleria"
+  | "servicios_profesionales"
+  | "venta_productos";
+
+export interface HighLevelModule {
+  id: ModuleId;
+  title: string;
+  description: string;
+  /** Org feature flags turned on together with this module. */
+  flags: FeatureFlagKey[];
+}
+
+/** Paso 2 — módulos de alto nivel, ordenados A→Z. */
+const HIGH_LEVEL_MODULE_LIST: HighLevelModule[] = [
+  {
+    id: "gastronomia",
+    title: "Gastronomía",
+    description: "Mesas, carta, pedidos y cuentas del salón",
+    flags: [
+      "gastronomy",
+      "commerce_pos",
+      "commerce_inventory",
+      "commerce_purchases",
+      "commerce_suppliers",
+    ],
+  },
+  {
+    id: "hoteleria",
+    title: "Hotelería",
+    description: "Habitaciones, estadías y cobros de alojamiento",
+    flags: ["hoteleria", "commerce_pos", "commerce_inventory"],
+  },
+  {
+    id: "servicios_profesionales",
+    title: "Servicios profesionales",
+    description: "Turnos, equipo y reservas",
+    flags: ["services", "appointments"],
+  },
+  {
+    id: "venta_productos",
+    title: "Venta de productos",
+    description: "Mostrador, stock, compras y proveedores",
+    flags: [
+      "commerce_pos",
+      "commerce_inventory",
+      "commerce_lots",
+      "commerce_purchases",
+      "commerce_suppliers",
+    ],
+  },
+];
+
+export const HIGH_LEVEL_MODULES: HighLevelModule[] = [...HIGH_LEVEL_MODULE_LIST].sort(
+  (a, b) => a.title.localeCompare(b.title, "es"),
+);
+
+const MODULE_CONTROLLED_FLAGS: FeatureFlagKey[] = Array.from(
+  new Set(HIGH_LEVEL_MODULES.flatMap((module) => module.flags)),
+);
+
+export function moduleTitle(id: string): string {
+  return HIGH_LEVEL_MODULES.find((module) => module.id === id)?.title ?? id;
+}
+
+/** Paso 2 legacy — servicios finos. El asistente público ya no los muestra. */
 export const FEATURE_SERVICE_OPTIONS: FeatureServiceOption[] = [
   {
     key: "commerce_pos",
@@ -197,9 +267,7 @@ export function selectableCopiKeys(): FeatureFlagKey[] {
 }
 
 export function defaultSelectedFeatureKeys(): FeatureFlagKey[] {
-  return FEATURE_SERVICE_OPTIONS.filter(
-    (o) => o.defaultSelected && !o.disabled,
-  ).map((o) => o.key);
+  return [];
 }
 
 export function hasCopiProSelection(selected: Iterable<string>): boolean {
@@ -225,28 +293,39 @@ export function applyCopiTierSelection(
   return [...withoutCopi, ...COPI_PRO_FLAG_KEYS];
 }
 
-/** Build org feature_flags payload from selected servicios + Copi keys. */
-export function buildLeadFeatureFlags(
-  selected: Iterable<string>,
-  planId?: string | null,
-): Record<string, boolean> {
-  const selectedSet = new Set(selected);
-  const flags: Record<string, boolean> = { ...BASELINE_FEATURE_FLAGS };
-  const planForcesCopiPro =
-    planId === "pro" || planId === "enterprise" || planId === "max";
-  const pro = hasCopiProSelection(selectedSet) || planForcesCopiPro;
-
-  for (const option of FEATURE_SERVICE_OPTIONS) {
-    if (option.disabled) {
-      flags[option.key] = false;
-      continue;
-    }
-    flags[option.key] = selectedSet.has(option.key);
+/** Build org feature_flags from the high-level modules, Copi and the yes/no answers. */
+export function buildLeadFeatureFlags(input: {
+  modules: readonly ModuleId[];
+  copiTier: CopiTierId;
+  multiSucursal: boolean;
+  website: boolean;
+  planId?: string | null;
+}): Record<string, boolean> {
+  const selected = new Set<FeatureFlagKey>();
+  for (const id of input.modules) {
+    const module = HIGH_LEVEL_MODULES.find((item) => item.id === id);
+    for (const flag of module?.flags ?? []) selected.add(flag);
   }
 
-  // Always emit an explicit boolean so plan defaults cannot resurrect Multisucursal.
-  flags.multi_sucursales = selectedSet.has("multi_sucursales");
+  const flags: Record<string, boolean> = { ...BASELINE_FEATURE_FLAGS };
+  for (const key of MODULE_CONTROLLED_FLAGS) {
+    flags[key] = selected.has(key);
+  }
 
+  // Facturación stays on: the public step no longer asks for it flag by flag.
+  flags.billing_invoices = true;
+  flags.billing_quotes = true;
+  flags.billing_arca = true;
+  flags.billing_cash = false;
+
+  flags.multi_sucursales = input.multiSucursal;
+  flags.public_site = input.website;
+
+  const planForcesCopiPro =
+    input.planId === "pro" ||
+    input.planId === "enterprise" ||
+    input.planId === "max";
+  const pro = input.copiTier === "pro" || planForcesCopiPro;
   for (const key of COPI_PRO_FLAG_KEYS) {
     flags[key] = pro;
   }
@@ -268,8 +347,10 @@ export function planIncludesMultiSucursales(
 
 export function featureOptionTitle(key: string): string {
   return (
-    FEATURE_SERVICE_OPTIONS.find((o) => o.key === key)?.title ??
-    (COPI_PRO_FLAG_KEYS.includes(key as FeatureFlagKey) ? "Copi Pro" : key)
+    moduleTitle(key) !== key
+      ? moduleTitle(key)
+      : (FEATURE_SERVICE_OPTIONS.find((o) => o.key === key)?.title ??
+        (COPI_PRO_FLAG_KEYS.includes(key as FeatureFlagKey) ? "Copi Pro" : key))
   );
 }
 

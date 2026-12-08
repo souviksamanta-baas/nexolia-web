@@ -109,7 +109,7 @@
   /* Billing toggle */
   function planCtaHref(slug, period) {
     var s = String(slug || "").toLowerCase();
-    if (s === "enterprise") return "/contacto";
+    if (s === "enterprise") return "/comenzar";
     if (s !== "basico" && s !== "pro") return "/comenzar";
     var ciclo = period === "annual" ? "annual" : "monthly";
     return "/comenzar?plan=" + encodeURIComponent(s) + "&ciclo=" + ciclo;
@@ -157,9 +157,10 @@
 
     var PLAN_ORDER = ["basico", "pro", "enterprise"];
     var PROMO_FEATURES = [
-      "15 días de prueba",
+      "30 días de prueba",
       "50% off los primeros 6 meses",
     ];
+    var COMMERCIAL_MONTHLY = { basico: 55000, pro: 70000, enterprise: 70000 };
 
     function formatArs(amount) {
       var n = Math.round(Number(amount) || 0);
@@ -197,6 +198,41 @@
 
     function applyPlan(card, plan) {
       var slug = String(plan.slug || "").toLowerCase();
+      var commercial = COMMERCIAL_MONTHLY[slug];
+      if (commercial) {
+        var shared = {
+          priceMonthly: commercial,
+          priceAnnual: commercial * 11,
+          customPriceLabel: "",
+        };
+        if (slug === "enterprise") {
+          plan = Object.assign({}, plan, shared, {
+            tagline: "Desde el plan Pro · varios módulos",
+            servicios: [
+              "Varios módulos",
+              "Módulo extra: +$ 30.000 y 2 usuarios",
+              "Sucursal extra: +$ 30.000",
+              "Paquete de 5 usuarios extra: +$ 30.000",
+              "Sitio comercial opcional: +$ 30.000",
+            ],
+            copi: ["Copi Pro"],
+          });
+        } else {
+          plan = Object.assign({}, plan, shared, {
+            tagline: "1 módulo · hasta 5 usuarios · 1 sucursal",
+            servicios: [
+              "1 módulo",
+              "Hasta 5 usuarios",
+              "1 sucursal",
+              "Sitio comercial opcional: +$ 30.000",
+            ],
+            copi:
+              slug === "basico"
+                ? ["Copi básico (5 preguntas preconfiguradas)"]
+                : ["Copi Pro: tareas y turnos, voz, reportes, imágenes"],
+          });
+        }
+      }
       var nameEl = qs("[data-plan-name]", card);
       var taglineEl = qs("[data-plan-tagline]", card);
       var featuresEl = qs("[data-plan-features]", card);
@@ -277,7 +313,7 @@
       if (cta) {
         if (slug === "enterprise") {
           cta.href = planCtaHref(slug, activePeriod());
-          cta.textContent = "Consultá Enterprise →";
+          cta.textContent = "Configurar Enterprise →";
         } else {
           cta.href = planCtaHref(slug, activePeriod());
           cta.textContent = "Elegir plan →";

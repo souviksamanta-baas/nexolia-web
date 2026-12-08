@@ -5,7 +5,7 @@ import { MktFooter } from "@/components/MktFooter";
 export const metadata: Metadata = {
   title: "Comenzar con Nexolia",
   description:
-    "Contanos sobre tu negocio y activá tu cuenta Nexolia en 3 pasos: información, servicios y plan.",
+    "Contanos sobre tu negocio, elegí los módulos y activá tu cuenta Nexolia con 30 días de prueba.",
 };
 
 export default function ComenzarLayout({

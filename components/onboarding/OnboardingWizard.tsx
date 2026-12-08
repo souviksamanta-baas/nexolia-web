@@ -11,24 +11,30 @@ import {
   type PublicPlan,
   ApiError,
 } from "@/lib/api";
+import {
+  ADDON_MONTHLY_ARS,
+  BASIC_MONTHLY_ARS,
+  PRO_MONTHLY_ARS,
+  TRIAL_DAYS,
+  commercialQuote,
+  defaultEnterpriseSizing,
+  type CommercialQuote,
+} from "@/lib/commercial-pricing";
 import { formatARS, formatDateAR } from "@/lib/formatters";
 import {
-  FEATURE_SERVICE_OPTIONS,
   COPI_PRO_BULLETS,
   COPI_TIER_OPTIONS,
+  HIGH_LEVEL_MODULES,
   SUPPORT_WHATSAPP_URL,
   applyCopiTierSelection,
   buildLeadFeatureFlags,
   copiTierFromSelection,
-  defaultSelectedFeatureKeys,
-  featureOptionTitle,
   hasCopiProSelection,
+  moduleTitle,
   planIncludesCopiPro,
-  planIncludesMultiSucursales,
-  selectableServiceKeys,
   type CopiTierId,
   type FeatureFlagKey,
-  type FeatureServiceOption,
+  type ModuleId,
 } from "@/lib/feature-catalog";
 
 const CATEGORIAS = [
@@ -41,36 +47,15 @@ const CATEGORIAS = [
   "Servicios profesionales",
 ] as const;
 
-const SERVICE_GROUPS = Array.from(
-  new Set(FEATURE_SERVICE_OPTIONS.map((o) => o.group)),
-);
-
 interface Plan {
   id: "basico" | "pro" | "enterprise";
   name: string;
   monthly: number | null;
   annual: number | null;
   tagline: string;
-  servicios: string[];
-  copi: string[];
   featured?: boolean;
-  /** When set, show this instead of a $ price (e.g. Enterprise). */
-  customPriceLabel?: string;
 }
 
-/** Segmentos de módulos incluidos en todos los planes. */
-const PLAN_SERVICIOS = [
-  "Comercio",
-  "Facturación",
-  "Agenda",
-  "Canales",
-] as const;
-
-const COPI_BASIC_PLAN_FEATURES = [
-  "Copi básico (5 preguntas preconfiguradas)",
-] as const;
-
-const TRIAL_DAYS = 15;
 /** Annual = 11 months (1 month free). */
 function annualFromMonthly(monthly: number): number {
   return monthly * 11;
@@ -80,79 +65,33 @@ function annualFromMonthly(monthly: number): number {
 const LAUNCH_DISCOUNT_PERCENT = 50;
 const LAUNCH_DISCOUNT_MONTHS = 6;
 
-const USERS_PER_SUCURSAL = 5;
-const SECOND_SUCURSAL_RATE = 0.6;
-const EXTRA_SUCURSAL_OR_USER_PACK_RATE = 0.3;
+const COPI_BASIC_PLAN_FEATURES = [
+  "Copi básico (5 preguntas preconfiguradas)",
+] as const;
 
-/**
- * Enterprise monthly list price from Pro base (B).
- * 1st sucursal = B; 2nd = +60% B; 3rd+ = +30% B each.
- * Each sucursal includes 5 users; extra users billed in packs of 5 at 30% B.
- */
-function enterprisePricing(params: {
-  baseProMonthly: number;
-  sucursales: number;
-  users: number;
-}): { monthly: number; userLimit: number } {
-  const sucursales = Math.max(1, Math.floor(params.sucursales));
-  const users = Math.max(1, Math.floor(params.users));
-  const B = params.baseProMonthly;
-
-  let monthly = B;
-  if (sucursales >= 2) {
-    monthly += SECOND_SUCURSAL_RATE * B;
-  }
-  if (sucursales >= 3) {
-    monthly += EXTRA_SUCURSAL_OR_USER_PACK_RATE * B * (sucursales - 2);
-  }
-
-  const includedUsers = sucursales * USERS_PER_SUCURSAL;
-  const extraPacks = Math.max(
-    0,
-    Math.ceil((users - includedUsers) / USERS_PER_SUCURSAL),
-  );
-  monthly += extraPacks * EXTRA_SUCURSAL_OR_USER_PACK_RATE * B;
-
-  return {
-    monthly: Math.round(monthly),
-    userLimit: includedUsers + extraPacks * USERS_PER_SUCURSAL,
-  };
-}
-
-function digitsOnly(value: string): string {
-  return value.replace(/\D/g, "");
-}
-
-/** Fallback if /public/plans is unavailable; admin /planes is the source of truth. */
+/** Fallback if /public/plans is unavailable. Prices are the commercial list. */
 const DEFAULT_PLANS: Plan[] = [
   {
     id: "basico",
     name: "Básico",
-    monthly: 65_000,
-    annual: annualFromMonthly(65_000),
-    tagline: "Hasta 5 usuarios · 1 sucursal",
+    monthly: BASIC_MONTHLY_ARS,
+    annual: annualFromMonthly(BASIC_MONTHLY_ARS),
+    tagline: "1 módulo · hasta 5 usuarios · 1 sucursal",
     featured: true,
-    servicios: [...PLAN_SERVICIOS],
-    copi: [...COPI_BASIC_PLAN_FEATURES],
   },
   {
     id: "pro",
     name: "Pro",
-    monthly: 85_000,
-    annual: annualFromMonthly(85_000),
-    tagline: "Hasta 5 usuarios · 1 sucursal",
-    servicios: [...PLAN_SERVICIOS],
-    copi: [...COPI_PRO_BULLETS],
+    monthly: PRO_MONTHLY_ARS,
+    annual: annualFromMonthly(PRO_MONTHLY_ARS),
+    tagline: "1 módulo · hasta 5 usuarios · 1 sucursal",
   },
   {
     id: "enterprise",
     name: "Enterprise",
-    monthly: null,
-    annual: null,
-    tagline: "Usuarios ilimitados · Multisucursal",
-    customPriceLabel: "Precio a medida",
-    servicios: [...PLAN_SERVICIOS, "Multisucursal", "Usuarios ilimitados"],
-    copi: [...COPI_PRO_BULLETS],
+    monthly: PRO_MONTHLY_ARS,
+    annual: annualFromMonthly(PRO_MONTHLY_ARS),
+    tagline: "Varios módulos · sucursales y usuarios extra",
   },
 ];
 
@@ -161,25 +100,14 @@ function mapPublicPlan(plan: PublicPlan): Plan | null {
   if (slug !== "basico" && slug !== "pro" && slug !== "enterprise") {
     return null;
   }
-  const customPriceLabel = plan.customPriceLabel?.trim() || undefined;
+  const fallback = DEFAULT_PLANS.find((item) => item.id === slug)!;
   return {
     id: slug,
-    name: plan.name,
-    monthly: customPriceLabel ? null : (plan.priceMonthly ?? null),
-    annual: customPriceLabel ? null : (plan.priceAnnual ?? null),
-    tagline: plan.tagline ?? "",
-    featured: Boolean(plan.featured),
-    customPriceLabel,
-    servicios:
-      plan.servicios && plan.servicios.length > 0
-        ? plan.servicios
-        : [...PLAN_SERVICIOS],
-    copi:
-      plan.copi && plan.copi.length > 0
-        ? plan.copi
-        : slug === "basico"
-          ? [...COPI_BASIC_PLAN_FEATURES]
-          : [...COPI_PRO_BULLETS],
+    name: plan.name?.trim() || fallback.name,
+    monthly: fallback.monthly,
+    annual: fallback.annual,
+    tagline: fallback.tagline,
+    featured: slug === "basico",
   };
 }
 
@@ -201,7 +129,6 @@ function firstChargeAmount(params: {
   if (params.ciclo === "monthly") {
     return Math.round(params.monthly * (1 - LAUNCH_DISCOUNT_PERCENT / 100));
   }
-  // Annual: 11 months; 50% off the first 6 months equivalent.
   const discountedMonths =
     LAUNCH_DISCOUNT_MONTHS * (1 - LAUNCH_DISCOUNT_PERCENT / 100);
   const fullMonths = 11 - LAUNCH_DISCOUNT_MONTHS;
@@ -222,64 +149,95 @@ function parseCiclo(raw: string | null): BillingCycle | null {
   return null;
 }
 
+function requiresEnterprise(form: FormState): boolean {
+  return (
+    form.modules.length > 1 ||
+    form.multiSucursal === true ||
+    form.moreThan5Users === true
+  );
+}
+
+function enterpriseReasons(form: FormState): string[] {
+  const reasons: string[] = [];
+  if (form.modules.length > 1) reasons.push("elegiste más de un módulo");
+  if (form.multiSucursal === true) reasons.push("indicaste más de una sucursal");
+  if (form.moreThan5Users === true) reasons.push("indicaste más de 5 usuarios");
+  return reasons;
+}
+
+function joinReasons(reasons: string[]): string {
+  if (reasons.length <= 1) return reasons[0] ?? "";
+  if (reasons.length === 2) return `${reasons[0]} y ${reasons[1]}`;
+  return `${reasons.slice(0, -1).join(", ")} y ${reasons[reasons.length - 1]}`;
+}
+
 /**
- * Keep Copi tier / Multisucursal and plan in sync:
- * - Copi Pro → at least plan Pro (keep Enterprise if already chosen)
- * - Plan Pro / Enterprise → Copi Pro (plan entitlement)
- * - Varias sucursales ↔ Enterprise
- * When lockPlan is set (from /suscripciones), never change the plan — align Copi/modules instead.
+ * Keep Copi and the plan in sync.
+ * More than one module, more than one sucursal, or more than 5 users forces Enterprise.
+ * Enterprise (and Pro) include Copi Pro. A locked plan from /suscripciones applies
+ * only while Enterprise is not required.
  */
 function syncPlanAndCopi(
   form: FormState,
   opts?: { lockPlan?: PlanId | null },
 ): FormState {
   const lock = opts?.lockPlan ?? null;
-  let next = lock ? { ...form, plan: lock } : form;
+  const forced = requiresEnterprise(form);
+  let next: FormState = { ...form };
 
-  if (lock) {
-    if (planIncludesCopiPro(lock)) {
-      if (!hasCopiProSelection(next.servicios)) {
-        next = {
-          ...next,
-          servicios: applyCopiTierSelection(next.servicios, "pro"),
-        };
-      }
-    } else if (hasCopiProSelection(next.servicios)) {
-      next = {
-        ...next,
-        servicios: applyCopiTierSelection(next.servicios, "basic"),
-      };
-    }
-    if (!planIncludesMultiSucursales(lock)) {
-      next = {
-        ...next,
-        servicios: next.servicios.filter((key) => key !== "multi_sucursales"),
-      };
-    }
-    return next;
+  if (forced) {
+    next.plan = "enterprise";
+  } else if (lock) {
+    next.plan = lock;
   }
 
-  if (hasCopiProSelection(next.servicios)) {
-    if (next.plan !== "pro" && next.plan !== "enterprise") {
-      next = { ...next, plan: "pro" };
-    }
+  if (next.plan === "enterprise" || planIncludesCopiPro(next.plan)) {
+    next.servicios = applyCopiTierSelection(next.servicios, "pro");
+  } else if (hasCopiProSelection(next.servicios) && !lock && !forced) {
+    next.plan = "pro";
+    next.servicios = applyCopiTierSelection(next.servicios, "pro");
+  } else {
+    next.servicios = applyCopiTierSelection(next.servicios, "basic");
   }
-
-  if (planIncludesCopiPro(next.plan) && !hasCopiProSelection(next.servicios)) {
-    next = {
-      ...next,
-      servicios: applyCopiTierSelection(next.servicios, "pro"),
-    };
-  }
-
-  const wantsMulti = next.servicios.includes("multi_sucursales");
-  if (wantsMulti && !planIncludesMultiSucursales(next.plan)) {
-    next = { ...next, plan: "enterprise" };
-  }
-
-  // Enterprise does not auto-enable Multisucursal — only the explicit toggle does.
 
   return next;
+}
+
+function quoteFor(form: FormState, planId: PlanId): CommercialQuote {
+  return commercialQuote({
+    planId,
+    moduleCount: form.modules.length,
+    website: form.website === true,
+    sucursales: Number(form.enterpriseSucursales) || 1,
+    users: Number(form.enterpriseUsers) || 0,
+  });
+}
+
+function planHighlights(planId: PlanId, website: boolean): string[] {
+  const site = `Sitio comercial (+${formatARS(ADDON_MONTHLY_ARS)} / mes)`;
+  if (planId === "enterprise") {
+    return [
+      "Varios módulos",
+      `Módulo extra: +${formatARS(ADDON_MONTHLY_ARS)} y 2 usuarios`,
+      `Sucursal extra: +${formatARS(ADDON_MONTHLY_ARS)}`,
+      `Paquete de 5 usuarios extra: +${formatARS(ADDON_MONTHLY_ARS)}`,
+      ...(website ? [site] : []),
+      `${TRIAL_DAYS} días de prueba`,
+    ];
+  }
+  return [
+    "1 módulo",
+    "Hasta 5 usuarios",
+    "1 sucursal",
+    ...(website ? [site] : []),
+    `${TRIAL_DAYS} días de prueba`,
+  ];
+}
+
+function planCopiLines(planId: PlanId): readonly string[] {
+  if (planId === "basico") return COPI_BASIC_PLAN_FEATURES;
+  if (planId === "enterprise") return ["Copi Pro"];
+  return COPI_PRO_BULLETS;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -297,6 +255,11 @@ interface FormState {
   email: string;
   orgName: string;
   categoria: (typeof CATEGORIAS)[number] | "";
+  modules: ModuleId[];
+  multiSucursal: boolean | null;
+  moreThan5Users: boolean | null;
+  website: boolean | null;
+  /** Copi flag keys. Module flags are derived at submit. */
   servicios: FeatureFlagKey[];
   plan: Plan["id"];
   ciclo: BillingCycle;
@@ -310,7 +273,11 @@ const initialState: FormState = {
   email: "",
   orgName: "",
   categoria: "",
-  servicios: defaultSelectedFeatureKeys(),
+  modules: [],
+  multiSucursal: null,
+  moreThan5Users: null,
+  website: null,
+  servicios: [],
   plan: "basico",
   ciclo: "monthly",
   discountCode: "",
@@ -324,7 +291,6 @@ export function OnboardingWizard() {
     () => parsePlanId(searchParams.get("plan")),
     [searchParams],
   );
-  const skipPlanStep = lockedPlan != null;
   const urlCiclo = useMemo(
     () => parseCiclo(searchParams.get("ciclo")),
     [searchParams],
@@ -347,8 +313,42 @@ export function OnboardingWizard() {
   const [submitted, setSubmitted] = useState(false);
   const [plans, setPlans] = useState<Plan[]>(DEFAULT_PLANS);
 
-  const syncForm = (next: FormState) =>
-    syncPlanAndCopi(next, { lockPlan: lockedPlan });
+  const syncForm = (
+    next: FormState,
+    opts?: { resize?: boolean; releaseEnterprise?: boolean },
+  ) => {
+    let synced = syncPlanAndCopi(next, { lockPlan: lockedPlan });
+    if (
+      opts?.releaseEnterprise &&
+      !lockedPlan &&
+      synced.plan === "enterprise" &&
+      !requiresEnterprise(synced)
+    ) {
+      synced = syncPlanAndCopi(
+        {
+          ...synced,
+          plan: hasCopiProSelection(synced.servicios) ? "pro" : "basico",
+        },
+        { lockPlan: null },
+      );
+    }
+    if (opts?.resize) {
+      const sizing = defaultEnterpriseSizing({
+        moduleCount: Math.max(1, synced.modules.length),
+        multiSucursal: synced.multiSucursal === true,
+        moreThan5Users: synced.moreThan5Users === true,
+      });
+      synced = {
+        ...synced,
+        enterpriseSucursales: String(sizing.sucursales),
+        enterpriseUsers: String(sizing.users),
+      };
+    }
+    return synced;
+  };
+
+  const enterpriseForced = requiresEnterprise(form);
+  const skipPlanStep = lockedPlan != null && !enterpriseForced;
 
   useEffect(() => {
     let cancelled = false;
@@ -359,7 +359,13 @@ export function OnboardingWizard() {
           .map(mapPublicPlan)
           .filter((p): p is Plan => p != null);
         if (!cancelled && mapped.length > 0) {
-          setPlans(mapped);
+          const byId = new Map(DEFAULT_PLANS.map((plan) => [plan.id, plan]));
+          for (const plan of mapped) byId.set(plan.id, plan);
+          setPlans(
+            (["basico", "pro", "enterprise"] as const).map(
+              (id) => byId.get(id) ?? DEFAULT_PLANS.find((plan) => plan.id === id)!,
+            ),
+          );
         }
       } catch {
         /* keep DEFAULT_PLANS */
@@ -379,66 +385,62 @@ export function OnboardingWizard() {
     [form.plan, plans],
   );
 
-  const proBaseMonthly = useMemo(() => {
-    const pro = plans.find((p) => p.id === "pro");
-    return pro?.monthly && pro.monthly > 0 ? pro.monthly : 85_000;
-  }, [plans]);
-
   const progress = stepProgress(step, skipPlanStep);
 
-  const toggleService = (id: FeatureFlagKey) => {
-    setForm((f) => {
-      const servicios = f.servicios.includes(id)
-        ? f.servicios.filter((s) => s !== id)
-        : [...f.servicios, id];
-      return syncForm({ ...f, servicios });
+  const toggleModule = (id: ModuleId) => {
+    setForm((current) => {
+      const modules = current.modules.includes(id)
+        ? current.modules.filter((item) => item !== id)
+        : [...current.modules, id];
+      return syncForm(
+        { ...current, modules },
+        { resize: true, releaseEnterprise: true },
+      );
     });
   };
 
-  const setServiceSelection = (keys: FeatureFlagKey[], selected: boolean) => {
-    setForm((f) => {
-      const set = new Set(f.servicios);
-      for (const key of keys) {
-        if (selected) set.add(key);
-        else set.delete(key);
-      }
-      return syncForm({
-        ...f,
-        servicios: Array.from(set),
-      });
-    });
+  const setAnswer = (
+    key: "multiSucursal" | "moreThan5Users" | "website",
+    value: boolean,
+  ) => {
+    setForm((current) =>
+      syncForm(
+        { ...current, [key]: value },
+        {
+          resize: key !== "website",
+          releaseEnterprise: key !== "website",
+        },
+      ),
+    );
   };
 
   const setCopiTier = (tier: CopiTierId) => {
-    setForm((f) => {
-      // Choosing Copi básico while on Pro/Enterprise keeps the plan but Copi
-      // stays Pro (plan entitlement). Downgrade plan first if they want básico.
-      // When the plan is locked from Suscripciones, never change the plan.
-      if (tier === "basic" && planIncludesCopiPro(f.plan) && !lockedPlan) {
+    setForm((current) => {
+      if (
+        (requiresEnterprise(current) || current.plan === "enterprise") &&
+        tier === "basic"
+      ) {
+        return current;
+      }
+      if (tier === "basic" && planIncludesCopiPro(current.plan) && !lockedPlan) {
         return syncForm({
-          ...f,
+          ...current,
           plan: "basico",
-          servicios: applyCopiTierSelection(f.servicios, "basic"),
+          servicios: applyCopiTierSelection(current.servicios, "basic"),
         });
       }
       return syncForm({
-        ...f,
-        servicios: applyCopiTierSelection(f.servicios, tier),
+        ...current,
+        servicios: applyCopiTierSelection(current.servicios, tier),
       });
     });
   };
 
   const setPlan = (plan: Plan["id"]) => {
-    if (lockedPlan) return;
-    setForm((f) => {
-      let next: FormState = { ...f, plan };
-      if (!planIncludesMultiSucursales(plan)) {
-        next = {
-          ...next,
-          servicios: next.servicios.filter((key) => key !== "multi_sucursales"),
-        };
-      }
-      return syncForm(next);
+    setForm((current) => {
+      if (lockedPlan && !requiresEnterprise(current)) return current;
+      if (requiresEnterprise(current) && plan !== "enterprise") return current;
+      return syncForm({ ...current, plan });
     });
   };
 
@@ -446,50 +448,70 @@ export function OnboardingWizard() {
     setSubmitting(true);
     setError(null);
     try {
+      if (form.modules.length < 1) {
+        setError("Elegí al menos un módulo.");
+        setSubmitting(false);
+        return;
+      }
       if (form.plan === "enterprise") {
         const sucursales = Number(form.enterpriseSucursales);
         const users = Number(form.enterpriseUsers);
+        const minSucursales = form.multiSucursal === true ? 2 : 1;
+        const minUsers = form.moreThan5Users === true ? INCLUDED_USERS_MIN : 1;
         if (
           !Number.isFinite(sucursales) ||
-          sucursales < 1 ||
+          sucursales < minSucursales ||
           !Number.isFinite(users) ||
-          users < 1
+          users < minUsers
         ) {
           setError(
-            "Para Enterprise indicá sucursales y usuarios (solo números, mínimo 1).",
+            form.multiSucursal === true
+              ? "Para más de una sucursal indicá al menos 2. Si tenés más de 5 usuarios, el mínimo es 6."
+              : "Para Enterprise indicá sucursales y usuarios (solo números, mínimo 1).",
           );
           setSubmitting(false);
           return;
         }
       }
-      const featureFlags = buildLeadFeatureFlags(form.servicios, form.plan);
+      const quote = quoteFor(form, form.plan);
+      const featureFlags = buildLeadFeatureFlags({
+        modules: form.modules,
+        copiTier: copiTierFromSelection(form.servicios),
+        multiSucursal: form.multiSucursal === true,
+        website: form.website === true,
+        planId: form.plan,
+      });
+      const moduleNames = selectedModuleNames(form.modules);
       const notesParts = [
         "source=nexolia-web/comenzar",
         `trial_days=${TRIAL_DAYS}`,
         `discount=${LAUNCH_DISCOUNT_PERCENT}%_first_${LAUNCH_DISCOUNT_MONTHS}_months`,
+        `modules=${moduleNames.join(", ")}`,
+        `module_count=${form.modules.length}`,
+        `multi_sucursal=${form.multiSucursal === true ? "si" : "no"}`,
+        `more_than_5_users=${form.moreThan5Users === true ? "si" : "no"}`,
+        `website=${form.website === true ? "si" : "no"}`,
+        `quoted_monthly=${quote.monthly}`,
       ];
       if (form.discountCode.trim()) {
         notesParts.push(`discount_code=${form.discountCode.trim()}`);
       }
       if (form.plan === "enterprise") {
-        const pricing = enterprisePricing({
-          baseProMonthly: proBaseMonthly,
-          sucursales: Number(form.enterpriseSucursales),
-          users: Number(form.enterpriseUsers),
-        });
         notesParts.push(
           `enterprise_sucursales=${form.enterpriseSucursales}`,
           `enterprise_users=${form.enterpriseUsers}`,
-          `enterprise_user_limit=${pricing.userLimit}`,
-          `enterprise_monthly=${pricing.monthly}`,
-          `enterprise_base_pro=${proBaseMonthly}`,
+          `enterprise_included_users=${quote.includedUsers}`,
+          `enterprise_extra_modules=${quote.extraModules}`,
+          `enterprise_extra_sucursales=${quote.extraSucursales}`,
+          `enterprise_extra_user_packs=${quote.extraUserPacks}`,
+          `enterprise_monthly=${quote.monthly}`,
         );
       }
       const res = await submitPublicLead({
         email: form.email,
         orgName: form.orgName,
         categoria: form.categoria,
-        servicios: form.servicios,
+        servicios: form.modules,
         featureFlags,
         plan: form.plan,
         ciclo: form.ciclo,
@@ -512,7 +534,16 @@ export function OnboardingWizard() {
 
   return (
     <>
-      <StepsBar step={step} skipPlanStep={skipPlanStep} />
+      <StepsBar
+        step={step}
+        skipPlanStep={skipPlanStep}
+        submitted={submitted}
+        onGoTo={(index) => {
+          if (submitted || index >= step) return;
+          if (skipPlanStep && index === 4) return;
+          setStep(index);
+        }}
+      />
 
       <div className="onboard-layout">
         <RailList
@@ -535,8 +566,8 @@ export function OnboardingWizard() {
             {step === 2 && (
               <StepServices
                 form={form}
-                toggleService={toggleService}
-                setServiceSelection={setServiceSelection}
+                toggleModule={toggleModule}
+                setAnswer={setAnswer}
                 progress={progress}
                 onBack={() => setStep(1)}
                 onNext={() => setStep(3)}
@@ -547,10 +578,10 @@ export function OnboardingWizard() {
                 form={form}
                 setCopiTier={setCopiTier}
                 progress={progress}
-                lockedPlan={lockedPlan}
+                lockedPlan={enterpriseForced ? "enterprise" : lockedPlan}
                 onBack={() => setStep(2)}
                 onNext={() => {
-                  setForm((f) => syncForm(f));
+                  setForm((current) => syncForm(current));
                   setStep(skipPlanStep ? 5 : 4);
                 }}
               />
@@ -560,7 +591,7 @@ export function OnboardingWizard() {
                 form={form}
                 plans={plans}
                 setPlan={setPlan}
-                setCiclo={(ciclo) => setForm((f) => ({ ...f, ciclo }))}
+                setCiclo={(ciclo) => setForm((current) => ({ ...current, ciclo }))}
                 progress={progress}
                 onBack={() => setStep(3)}
                 onNext={() => {
@@ -573,13 +604,12 @@ export function OnboardingWizard() {
               <StepBillingConfirm
                 form={form}
                 plan={selectedPlan}
-                proBaseMonthly={proBaseMonthly}
                 progress={progress}
                 setDiscountCode={(discountCode) =>
-                  setForm((f) => ({ ...f, discountCode }))
+                  setForm((current) => ({ ...current, discountCode }))
                 }
                 setEnterpriseSizing={(patch) =>
-                  setForm((f) => ({ ...f, ...patch }))
+                  setForm((current) => ({ ...current, ...patch }))
                 }
                 submitting={submitting}
                 submitted={submitted}
@@ -612,32 +642,61 @@ export function OnboardingWizard() {
   );
 }
 
+const INCLUDED_USERS_MIN = 6;
+
+function selectedModuleNames(modules: readonly ModuleId[]): string[] {
+  return modules
+    .map((id) => moduleTitle(id))
+    .sort((a, b) => a.localeCompare(b, "es"));
+}
+
 function StepsBar({
   step,
   skipPlanStep,
+  submitted,
+  onGoTo,
 }: {
   step: Step;
   skipPlanStep: boolean;
+  submitted: boolean;
+  onGoTo: (index: Step) => void;
 }) {
-  const items: { label: string; index: Step }[] = [
-    { label: "Tu negocio", index: 1 },
-    { label: "Servicios", index: 2 },
-    { label: "Copi", index: 3 },
-    ...(skipPlanStep ? [] : [{ label: "Plan", index: 4 as Step }]),
-    { label: "Facturación", index: 5 },
+  const items: { label: string; title: string; index: Step }[] = [
+    { label: "Tu negocio", title: "Contanos sobre tu negocio", index: 1 },
+    { label: "Módulos", title: "¿Qué módulos necesitás?", index: 2 },
+    { label: "Copi", title: "Copi, tu asistente", index: 3 },
+    ...(skipPlanStep
+      ? []
+      : [{ label: "Plan", title: "Elegí tu plan", index: 4 as Step }]),
+    { label: "Facturación", title: "Facturación y confirmación", index: 5 },
   ];
   return (
     <ol className="steps">
-      {items.map((it) => (
-        <li
-          key={it.index}
-          className={
-            step === it.index ? "is-current" : step > it.index ? "is-done" : ""
-          }
-        >
-          {it.label}
-        </li>
-      ))}
+      {items.map((it) => {
+        const done = step > it.index;
+        const current = step === it.index;
+        const clickable = done && !submitted;
+        return (
+          <li
+            key={it.index}
+            className={current ? "is-current" : done ? "is-done" : ""}
+            aria-current={current ? "step" : undefined}
+          >
+            {clickable ? (
+              <button
+                type="button"
+                className="step-jump"
+                title={`Volver a ${it.title}`}
+                onClick={() => onGoTo(it.index)}
+              >
+                {it.label}
+              </button>
+            ) : (
+              <span title={it.title}>{it.label}</span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -653,35 +712,28 @@ function RailList({
   selectedPlan: Plan;
   skipPlanStep: boolean;
 }) {
-  const serviceKeys = form.servicios.filter((k) =>
-    selectableServiceKeys().includes(k),
-  );
   const copiTier = copiTierFromSelection(form.servicios);
-
+  const names = selectedModuleNames(form.modules);
   const serviciosLabel =
-    serviceKeys.length === 0
-      ? "Servicios · pendiente"
-      : `${serviceKeys.length} módulos · ${serviceKeys
-          .slice(0, 3)
-          .map((id) => featureOptionTitle(id))
-          .join(", ")}${serviceKeys.length > 3 ? "…" : ""}`;
+    names.length === 0
+      ? "Módulos · pendiente"
+      : `${names.length} ${names.length === 1 ? "módulo" : "módulos"} · ${names
+          .slice(0, 2)
+          .join(", ")}${names.length > 2 ? "…" : ""}`;
 
   const copiLabel =
     copiTier === "pro" ? "Copi · Copi Pro" : "Copi · Copi básico";
 
   const planDone = skipPlanStep || step >= 4;
   const planCurrent = !skipPlanStep && step === 4;
+  const quote = quoteFor(form, selectedPlan.id);
+  const planAmount =
+    form.ciclo === "annual" ? annualFromMonthly(quote.monthly) : quote.monthly;
   const planLabel =
     planDone || planCurrent
-      ? selectedPlan.customPriceLabel
-        ? `Plan ${selectedPlan.name} · a medida`
-        : step >= 5 || skipPlanStep
-          ? `Plan ${selectedPlan.name} · ${formatARS(
-              form.ciclo === "annual"
-                ? (selectedPlan.annual ?? 0)
-                : (selectedPlan.monthly ?? 0),
-            )}${form.ciclo === "annual" ? "/año" : "/mes"}`
-          : `Plan ${selectedPlan.name}`
+      ? step >= 5 || skipPlanStep
+        ? `Plan ${selectedPlan.name} · ${formatARS(planAmount)}${form.ciclo === "annual" ? "/año" : "/mes"}`
+        : `Plan ${selectedPlan.name}`
       : "Plan · pendiente";
 
   return (
@@ -702,7 +754,7 @@ function RailList({
           {form.categoria || "Categoría del negocio"}
         </li>
         <li className={step >= 3 ? "is-done" : step === 2 ? "is-current" : ""}>
-          {step >= 2 ? serviciosLabel : "Servicios · pendiente"}
+          {step >= 2 ? serviciosLabel : "Módulos · pendiente"}
         </li>
         <li
           className={
@@ -792,7 +844,7 @@ function StepBusiness({
             onChange={(e) => {
               setNameError(null);
               setOwnedByMe(false);
-              setForm((f) => ({ ...f, orgName: e.target.value }));
+              setForm((current) => ({ ...current, orgName: e.target.value }));
             }}
             required
             minLength={2}
@@ -809,7 +861,7 @@ function StepBusiness({
             onChange={(e) => {
               setNameError(null);
               setOwnedByMe(false);
-              setForm((f) => ({ ...f, email: e.target.value }));
+              setForm((current) => ({ ...current, email: e.target.value }));
             }}
             required
           />
@@ -824,8 +876,8 @@ function StepBusiness({
             name="categoria"
             value={form.categoria}
             onChange={(e) =>
-              setForm((f) => ({
-                ...f,
+              setForm((current) => ({
+                ...current,
                 categoria: e.target.value as FormState["categoria"],
               }))
             }
@@ -877,120 +929,161 @@ function StepBusiness({
   );
 }
 
-function ServiceOptionCard({
-  option,
-  selected,
-  onToggle,
-}: {
-  option: FeatureServiceOption;
-  selected: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <label
-      className={`service-card${selected ? " is-selected" : ""}${
-        option.disabled ? " is-disabled" : ""
-      }`}
-      aria-disabled={option.disabled || undefined}
-    >
-      <input
-        type="checkbox"
-        name="svc"
-        value={option.key}
-        checked={selected}
-        disabled={option.disabled}
-        onChange={() => {
-          if (!option.disabled) onToggle();
-        }}
-      />
-      <div>
-        <strong>
-          {option.title}
-          {option.disabled && option.disabledHint
-            ? ` (${option.disabledHint})`
-            : ""}
-        </strong>
-        <span>{option.description}</span>
-      </div>
-    </label>
-  );
-}
-
 function StepServices({
   form,
-  toggleService,
-  setServiceSelection,
+  toggleModule,
+  setAnswer,
   progress,
   onBack,
   onNext,
 }: {
   form: FormState;
-  toggleService: (id: FeatureFlagKey) => void;
-  setServiceSelection: (keys: FeatureFlagKey[], selected: boolean) => void;
+  toggleModule: (id: ModuleId) => void;
+  setAnswer: (
+    key: "multiSucursal" | "moreThan5Users" | "website",
+    value: boolean,
+  ) => void;
   progress: { current: number; total: number };
   onBack: () => void;
   onNext: () => void;
 }) {
-  const selectable = selectableServiceKeys();
-  const allSelected = selectable.every((k) => form.servicios.includes(k));
+  const ready =
+    form.modules.length > 0 &&
+    form.multiSucursal !== null &&
+    form.moreThan5Users !== null &&
+    form.website !== null;
+  const willBeEnterprise = requiresEnterprise(form);
 
   return (
     <>
       <h1>¿Qué módulos necesitás?</h1>
       <p className="secondary">
-        Paso {progress.current} de {progress.total} — elegí los servicios para tu
-        negocio. Podés cambiar estas selecciones más adelante.
+        Paso {progress.current} de {progress.total} — elegí al menos un módulo.
+        Nada viene marcado: la elección es tuya.
       </p>
-
-      <label
-        className="service-card"
-        style={{ marginBottom: "1.25rem", maxWidth: "100%" }}
-      >
-        <input
-          type="checkbox"
-          checked={allSelected}
-          onChange={() => setServiceSelection(selectable, !allSelected)}
-        />
-        <div>
-          <strong>Seleccionar todos los servicios</strong>
-          <span>Marca o desmarca todas las opciones disponibles</span>
-        </div>
-      </label>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onNext();
+          if (ready) onNext();
         }}
       >
-        {SERVICE_GROUPS.map((group) => (
-          <div key={group}>
-            <h3 className="service-group-title">{group}</h3>
-            <div className="service-grid">
-              {FEATURE_SERVICE_OPTIONS.filter((svc) => svc.group === group).map(
-                (svc) => (
-                  <ServiceOptionCard
-                    key={svc.key}
-                    option={svc}
-                    selected={form.servicios.includes(svc.key)}
-                    onToggle={() => toggleService(svc.key)}
-                  />
-                ),
-              )}
-            </div>
-          </div>
-        ))}
+        <div className="service-grid">
+          {HIGH_LEVEL_MODULES.map((module) => {
+            const selected = form.modules.includes(module.id);
+            return (
+              <label
+                key={module.id}
+                className={`service-card${selected ? " is-selected" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  name="module"
+                  value={module.id}
+                  checked={selected}
+                  onChange={() => toggleModule(module.id)}
+                />
+                <div>
+                  <strong>{module.title}</strong>
+                  <span>{module.description}</span>
+                </div>
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="module-questions">
+          <h2 className="service-group-title">Contanos un poco más</h2>
+          <YesNoQuestion
+            name="multiSucursal"
+            label="¿Tenés más de una sucursal?"
+            value={form.multiSucursal}
+            onChange={(value) => setAnswer("multiSucursal", value)}
+          />
+          <YesNoQuestion
+            name="moreThan5Users"
+            label="¿Tenés más de 5 usuarios?"
+            value={form.moreThan5Users}
+            onChange={(value) => setAnswer("moreThan5Users", value)}
+          />
+          <YesNoQuestion
+            name="website"
+            label="¿Querés activar un sitio comercial con los temas de Nexolia?"
+            hint={`Suma ${formatARS(ADDON_MONTHLY_ARS)} por mes. Lo ves en el detalle del plan.`}
+            value={form.website}
+            onChange={(value) => setAnswer("website", value)}
+          />
+        </div>
+
+        {willBeEnterprise ? (
+          <p className="enterprise-force-note">
+            Con esta selección el plan va a ser <strong>Enterprise</strong>
+            {enterpriseReasons(form).length > 0
+              ? ` porque ${joinReasons(enterpriseReasons(form))}`
+              : ""}
+            .
+          </p>
+        ) : null}
+
+        {!ready ? (
+          <p className="hint">
+            Elegí al menos un módulo y respondé las tres preguntas para continuar.
+          </p>
+        ) : null}
 
         <div className="onboard-actions">
           <button className="btn btn-secondary" type="button" onClick={onBack}>
             ← Volver
           </button>
-          <button className="btn btn-primary" type="submit">
+          <button className="btn btn-primary" type="submit" disabled={!ready}>
             Continuar →
           </button>
         </div>
       </form>
     </>
+  );
+}
+
+function YesNoQuestion({
+  name,
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  hint?: string;
+  value: boolean | null;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <fieldset className="yes-no">
+      <legend>{label}</legend>
+      {hint ? <p className="hint">{hint}</p> : null}
+      <div className="yes-no-options" role="radiogroup" aria-label={label}>
+        {[
+          { id: true, label: "Sí" },
+          { id: false, label: "No" },
+        ].map((option) => (
+          <label
+            key={option.label}
+            className={`service-card${value === option.id ? " is-selected" : ""}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.label}
+              checked={value === option.id}
+              onChange={() => onChange(option.id)}
+            />
+            <div>
+              <strong>{option.label}</strong>
+            </div>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -1010,6 +1103,8 @@ function StepCopi({
   onNext: () => void;
 }) {
   const selectedTier = copiTierFromSelection(form.servicios);
+  const enterpriseOnly =
+    lockedPlan === "enterprise" || form.plan === "enterprise";
   const lockRequiresPro = lockedPlan != null && planIncludesCopiPro(lockedPlan);
   const lockForbidsPro = lockedPlan != null && !planIncludesCopiPro(lockedPlan);
 
@@ -1025,6 +1120,11 @@ function StepCopi({
         stock, clientes) y, si lo activás en Pro, también puede hacer cosas por
         vos — como crear tareas o turnos, escucharte por voz y mirar fotos.
       </p>
+      {enterpriseOnly ? (
+        <p className="enterprise-force-note">
+          En Enterprise la única opción es <strong>Copi Pro</strong>.
+        </p>
+      ) : null}
 
       <form
         onSubmit={(e) => {
@@ -1036,8 +1136,8 @@ function StepCopi({
           {COPI_TIER_OPTIONS.map((option) => {
             const selected = selectedTier === option.id;
             const disabled =
-              (option.id === "pro" && lockForbidsPro) ||
-              (option.id === "basic" && lockRequiresPro);
+              (option.id === "pro" && lockForbidsPro && !enterpriseOnly) ||
+              (option.id === "basic" && (lockRequiresPro || enterpriseOnly));
             return (
               <label
                 key={option.id}
@@ -1110,14 +1210,23 @@ function StepPlan({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const reasons = enterpriseReasons(form);
+  const forced = reasons.length > 0;
+  const website = form.website === true;
+
   return (
     <>
       <h1>Elegí tu plan</h1>
       <p className="secondary">
         Paso {progress.current} de {progress.total} — incluye{" "}
         <strong>{TRIAL_DAYS} días de prueba</strong> al crear tu organización.
-        Enterprise se cotiza según tus requisitos.
       </p>
+      {forced ? (
+        <p className="enterprise-force-note">
+          Seleccionamos <strong>Enterprise</strong> porque {joinReasons(reasons)}.
+          Los otros planes no están disponibles.
+        </p>
+      ) : null}
 
       <div
         className="billing-toggle"
@@ -1150,56 +1259,70 @@ function StepPlan({
         <div className="onboard-plans">
           {plans.map((plan) => {
             const selected = form.plan === plan.id;
+            const disabled = forced && plan.id !== "enterprise";
+            const quote = quoteFor(form, plan.id);
             const price =
-              form.ciclo === "annual" ? plan.annual : plan.monthly;
+              form.ciclo === "annual"
+                ? annualFromMonthly(quote.monthly)
+                : quote.monthly;
+            const details = quote.lines.slice(1);
             return (
               <label
                 key={plan.id}
                 className={`onboard-plan${selected ? " is-selected" : ""}${
-                  plan.featured ? " is-featured" : ""
-                }`}
+                  plan.featured && !disabled ? " is-featured" : ""
+                }${disabled ? " is-disabled" : ""}`}
+                aria-disabled={disabled || undefined}
               >
                 <input
                   type="radio"
                   name="plan"
                   value={plan.id}
                   checked={selected}
-                  onChange={() => setPlan(plan.id)}
+                  disabled={disabled}
+                  onChange={() => {
+                    if (!disabled) setPlan(plan.id);
+                  }}
                   className="sr-only"
                 />
-                {plan.featured ? (
+                {plan.featured && !disabled ? (
                   <span className="onboard-plan-popular">Popular</span>
                 ) : null}
                 <div className="name">{plan.name}</div>
                 <div className="price">
-                  {plan.customPriceLabel ? (
-                    <small style={{ fontSize: "0.95rem", fontWeight: 500 }}>
-                      {plan.customPriceLabel}
-                    </small>
-                  ) : (
-                    <>
-                      {formatARS(price ?? 0)}{" "}
-                      <small>
-                        {form.ciclo === "annual" ? "/ año" : "/ mes"}
-                      </small>
-                    </>
-                  )}
+                  {formatARS(price)}{" "}
+                  <small>{form.ciclo === "annual" ? "/ año" : "/ mes"}</small>
                 </div>
-                {form.ciclo === "annual" && plan.monthly != null ? (
+                {form.ciclo === "annual" ? (
                   <p className="plan-annual-note">
                     Equivale a 11 meses · <strong>1 mes gratis</strong>
                   </p>
                 ) : null}
+                {details.map((line) => (
+                  <p key={line.label} className="plan-annual-note">
+                    {line.label}: <strong>{formatARS(line.amount)}</strong>
+                  </p>
+                ))}
                 <p
                   className="muted"
                   style={{ fontSize: "0.8rem", margin: "0.5rem 0 0" }}
                 >
                   {plan.tagline}
                 </p>
+                {plan.id === "enterprise" && forced ? (
+                  <p className="plan-lock-note">
+                    Seleccionado porque {joinReasons(reasons)}.
+                  </p>
+                ) : null}
+                {disabled ? (
+                  <p className="plan-lock-note">
+                    No disponible con tu selección.
+                  </p>
+                ) : null}
                 <div className="plan-feature-group">
-                  <div className="plan-feature-heading">Servicios</div>
+                  <div className="plan-feature-heading">Incluye</div>
                   <ul className="plan-features">
-                    {plan.servicios.map((feature) => (
+                    {planHighlights(plan.id, website).map((feature) => (
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
@@ -1207,7 +1330,7 @@ function StepPlan({
                 <div className="plan-feature-group">
                   <div className="plan-feature-heading">Copi</div>
                   <ul className="plan-features">
-                    {plan.copi.map((feature) => (
+                    {planCopiLines(plan.id).map((feature) => (
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
@@ -1233,7 +1356,6 @@ function StepPlan({
 function StepBillingConfirm({
   form,
   plan,
-  proBaseMonthly,
   progress,
   setDiscountCode,
   setEnterpriseSizing,
@@ -1247,7 +1369,6 @@ function StepBillingConfirm({
 }: {
   form: FormState;
   plan: Plan;
-  proBaseMonthly: number;
   progress: { current: number; total: number };
   setDiscountCode: (code: string) => void;
   setEnterpriseSizing: (
@@ -1268,34 +1389,22 @@ function StepBillingConfirm({
   );
   const billingStarts = addDays(new Date(), TRIAL_DAYS);
   const isEnterprise = plan.id === "enterprise";
+  const moduleNames = selectedModuleNames(form.modules);
 
   const enterpriseSucursales = Number(form.enterpriseSucursales) || 0;
   const enterpriseUsers = Number(form.enterpriseUsers) || 0;
-  const enterpriseQuote =
-    isEnterprise && enterpriseSucursales >= 1 && enterpriseUsers >= 1
-      ? enterprisePricing({
-          baseProMonthly: proBaseMonthly,
-          sucursales: enterpriseSucursales,
-          users: enterpriseUsers,
-        })
-      : null;
+  const minSucursales = form.multiSucursal === true ? 2 : 1;
+  const minUsers = form.moreThan5Users === true ? INCLUDED_USERS_MIN : 1;
+  const quote = quoteFor(form, plan.id);
 
-  const listMonthly = isEnterprise
-    ? (enterpriseQuote?.monthly ?? null)
-    : plan.monthly;
-  const listAnnual =
-    listMonthly != null ? annualFromMonthly(listMonthly) : null;
+  const listMonthly = quote.monthly;
+  const listAnnual = annualFromMonthly(listMonthly);
   const firstCharge = firstChargeAmount({
     ciclo: form.ciclo,
     monthly: listMonthly,
   });
-  const listPrice =
-    form.ciclo === "annual" ? (listAnnual ?? null) : (listMonthly ?? null);
-  const launchDiscountAmount =
-    listPrice != null && firstCharge != null
-      ? Math.max(0, listPrice - firstCharge)
-      : null;
-  const showPricedSummary = listMonthly != null;
+  const listPrice = form.ciclo === "annual" ? listAnnual : listMonthly;
+  const launchDiscountAmount = Math.max(0, listPrice - (firstCharge ?? listPrice));
 
   return (
     <>
@@ -1309,7 +1418,8 @@ function StepBillingConfirm({
             Recibimos el alta de <strong>{form.orgName}</strong> con el plan{" "}
             <strong>{plan.name}</strong> (
             {form.ciclo === "annual" ? "anual" : "mensual"}
-            {isEnterprise && enterpriseQuote
+            {moduleNames.length > 0 ? ` · ${moduleNames.join(", ")}` : ""}
+            {isEnterprise
               ? ` · ${enterpriseSucursales} sucursal${enterpriseSucursales === 1 ? "" : "es"} · ${enterpriseUsers} usuarios`
               : ""}
             ). Te enviamos un correo a <strong>{form.email}</strong> con los
@@ -1343,6 +1453,15 @@ function StepBillingConfirm({
 
       {isEnterprise && !submitted ? (
         <div className="enterprise-sizing">
+          <p className="hint" style={{ marginTop: 0 }}>
+            El primer módulo, la primera sucursal y {quote.includedUsers}{" "}
+            usuarios están incluidos
+            {quote.extraModules > 0
+              ? ` (5 + ${quote.extraModules * 2} por los módulos extra)`
+              : ""}
+            . Cada sucursal extra y cada paquete de 5 usuarios por encima de eso
+            suman {formatARS(ADDON_MONTHLY_ARS)}.
+          </p>
           <div className="enterprise-sizing-grid">
             <div className="field" style={{ margin: 0 }}>
               <label htmlFor="enterpriseSucursales">Sucursales</label>
@@ -1354,14 +1473,19 @@ function StepBillingConfirm({
                 value={form.enterpriseSucursales}
                 onChange={(e) =>
                   setEnterpriseSizing({
-                    enterpriseSucursales: digitsOnly(e.target.value),
+                    enterpriseSucursales: e.target.value.replace(/\D/g, ""),
                   })
                 }
                 placeholder="Ej. 2"
                 autoComplete="off"
-                disabled={submitting}
+                disabled={submitting || form.multiSucursal !== true}
                 required
               />
+              <span className="hint">
+                {form.multiSucursal === true
+                  ? `Mínimo 2. Cada una extra: +${formatARS(ADDON_MONTHLY_ARS)}.`
+                  : "Indicaste una sola sucursal."}
+              </span>
             </div>
             <div className="field" style={{ margin: 0 }}>
               <label htmlFor="enterpriseUsers">Usuarios</label>
@@ -1373,7 +1497,7 @@ function StepBillingConfirm({
                 value={form.enterpriseUsers}
                 onChange={(e) =>
                   setEnterpriseSizing({
-                    enterpriseUsers: digitsOnly(e.target.value),
+                    enterpriseUsers: e.target.value.replace(/\D/g, ""),
                   })
                 }
                 placeholder="Ej. 8"
@@ -1381,6 +1505,10 @@ function StepBillingConfirm({
                 disabled={submitting}
                 required
               />
+              <span className="hint">
+                Incluidos: {quote.includedUsers}. Cada paquete de 5 por encima: +
+                {formatARS(ADDON_MONTHLY_ARS)}.
+              </span>
             </div>
           </div>
         </div>
@@ -1390,6 +1518,10 @@ function StepBillingConfirm({
         <div className="billing-summary-row">
           <span>Plan</span>
           <strong>{plan.name}</strong>
+        </div>
+        <div className="billing-summary-row">
+          <span>{moduleNames.length === 1 ? "Módulo" : "Módulos"}</span>
+          <strong>{moduleNames.join(", ") || "—"}</strong>
         </div>
         {isEnterprise ? (
           <>
@@ -1401,8 +1533,21 @@ function StepBillingConfirm({
               <span>Usuarios</span>
               <strong>{form.enterpriseUsers || "—"}</strong>
             </div>
+            <div className="billing-summary-row">
+              <span>Usuarios incluidos</span>
+              <strong>
+                {quote.includedUsers}
+                {quote.extraModules > 0
+                  ? ` (5 + ${quote.extraModules * 2})`
+                  : ""}
+              </strong>
+            </div>
           </>
         ) : null}
+        <div className="billing-summary-row">
+          <span>Sitio comercial</span>
+          <strong>{form.website === true ? "Sí" : "No"}</strong>
+        </div>
         <div className="billing-summary-row">
           <span>Ciclo</span>
           <strong>{form.ciclo === "annual" ? "Anual" : "Mensual"}</strong>
@@ -1415,98 +1560,85 @@ function StepBillingConfirm({
           <span>Inicio de facturación</span>
           <strong>{formatDateAR(billingStarts)}</strong>
         </div>
-        {showPricedSummary ? (
-          <>
-            <div className="billing-summary-row">
-              <span>Precio de lista</span>
-              <strong>
-                {form.ciclo === "annual"
-                  ? `${formatARS(listAnnual ?? 0)} / año`
-                  : `${formatARS(listMonthly ?? 0)} / mes`}
-              </strong>
-            </div>
-            {form.ciclo === "annual" ? (
-              <div className="billing-summary-row">
-                <span>Anual</span>
-                <strong>11 meses (1 mes gratis)</strong>
-              </div>
-            ) : null}
-
-            <div className="billing-discounts">
-              <div className="billing-discounts-label">Descuentos</div>
-              <div className="billing-summary-row is-discount">
-                <span>
-                  Descuento {LAUNCH_DISCOUNT_PERCENT}% · primeros{" "}
-                  {LAUNCH_DISCOUNT_MONTHS} meses
-                </span>
-                <strong>
-                  {launchDiscountAmount != null
-                    ? `−${formatARS(launchDiscountAmount)}`
-                    : `−${LAUNCH_DISCOUNT_PERCENT}%`}
-                </strong>
-              </div>
-              {submitted && form.discountCode.trim() ? (
-                <div className="billing-summary-row is-discount">
-                  <span>Código {form.discountCode.trim()}</span>
-                  <strong>—</strong>
-                </div>
-              ) : null}
-              {!submitted ? (
-                <div className="billing-promo-slot">
-                  {showDiscountField ? (
-                    <div className="field billing-promo-field">
-                      <label htmlFor="discountCode">Código de descuento</label>
-                      <input
-                        id="discountCode"
-                        type="text"
-                        value={form.discountCode}
-                        onChange={(e) => setDiscountCode(e.target.value)}
-                        placeholder="Ingresá tu código"
-                        autoComplete="off"
-                        disabled={submitting}
-                        autoFocus
-                      />
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="discount-code-link"
-                      onClick={() => setShowDiscountField(true)}
-                      disabled={submitting}
-                    >
-                      + Agregar código de descuento
-                    </button>
-                  )}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="billing-summary-row is-total">
-              <span>Primer cobro (después de la prueba)</span>
-              <strong>{formatARS(firstCharge ?? 0)}</strong>
-            </div>
-            {form.ciclo === "monthly" && listMonthly != null ? (
-              <p className="muted" style={{ fontSize: "0.8rem", margin: 0 }}>
-                Luego de {LAUNCH_DISCOUNT_MONTHS} meses:{" "}
-                {formatARS(listMonthly)} / mes.
-              </p>
-            ) : null}
-            {form.ciclo === "annual" ? (
-              <p className="muted" style={{ fontSize: "0.8rem", margin: 0 }}>
-                El {LAUNCH_DISCOUNT_PERCENT}% se aplica sobre el equivalente a
-                los primeros {LAUNCH_DISCOUNT_MONTHS} meses del anual.
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <div className="billing-summary-row">
-            <span>Precio</span>
-            <strong>
-              {isEnterprise
-                ? "Completá sucursales y usuarios"
-                : "A medida — te cotizamos"}
-            </strong>
+        {quote.lines.map((line) => (
+          <div className="billing-summary-row" key={line.label}>
+            <span>{line.label}</span>
+            <strong>{formatARS(line.amount)}</strong>
           </div>
+        ))}
+        <div className="billing-summary-row">
+          <span>Precio de lista</span>
+          <strong>
+            {form.ciclo === "annual"
+              ? `${formatARS(listAnnual)} / año`
+              : `${formatARS(listMonthly)} / mes`}
+          </strong>
+        </div>
+        {form.ciclo === "annual" ? (
+          <div className="billing-summary-row">
+            <span>Anual</span>
+            <strong>11 meses (1 mes gratis)</strong>
+          </div>
+        ) : null}
+
+        <div className="billing-discounts">
+          <div className="billing-discounts-label">Descuentos</div>
+          <div className="billing-summary-row is-discount">
+            <span>
+              Descuento {LAUNCH_DISCOUNT_PERCENT}% · primeros{" "}
+              {LAUNCH_DISCOUNT_MONTHS} meses
+            </span>
+            <strong>−{formatARS(launchDiscountAmount)}</strong>
+          </div>
+          {submitted && form.discountCode.trim() ? (
+            <div className="billing-summary-row is-discount">
+              <span>Código {form.discountCode.trim()}</span>
+              <strong>—</strong>
+            </div>
+          ) : null}
+          {!submitted ? (
+            <div className="billing-promo-slot">
+              {showDiscountField ? (
+                <div className="field billing-promo-field">
+                  <label htmlFor="discountCode">Código de descuento</label>
+                  <input
+                    id="discountCode"
+                    type="text"
+                    value={form.discountCode}
+                    onChange={(e) => setDiscountCode(e.target.value)}
+                    placeholder="Ingresá tu código"
+                    autoComplete="off"
+                    disabled={submitting}
+                    autoFocus
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="discount-code-link"
+                  onClick={() => setShowDiscountField(true)}
+                  disabled={submitting}
+                >
+                  + Agregar código de descuento
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="billing-summary-row is-total">
+          <span>Primer cobro (después de la prueba)</span>
+          <strong>{formatARS(firstCharge ?? 0)}</strong>
+        </div>
+        {form.ciclo === "monthly" ? (
+          <p className="muted" style={{ fontSize: "0.8rem", margin: 0 }}>
+            Luego de {LAUNCH_DISCOUNT_MONTHS} meses: {formatARS(listMonthly)} / mes.
+          </p>
+        ) : (
+          <p className="muted" style={{ fontSize: "0.8rem", margin: 0 }}>
+            El {LAUNCH_DISCOUNT_PERCENT}% se aplica sobre el equivalente a los
+            primeros {LAUNCH_DISCOUNT_MONTHS} meses del anual.
+          </p>
         )}
       </div>
 
@@ -1552,7 +1684,8 @@ function StepBillingConfirm({
               disabled={
                 submitting ||
                 (isEnterprise &&
-                  (enterpriseSucursales < 1 || enterpriseUsers < 1))
+                  (enterpriseSucursales < minSucursales ||
+                    enterpriseUsers < minUsers))
               }
             >
               {submitting ? "Enviando…" : "Confirmar alta →"}

@@ -580,6 +580,9 @@ export default function GuiaPage() {
                 <li>
                   <a href="#unirse-qr">Unirse a un negocio existente (QR)</a>
                 </li>
+                <li>
+                  <a href="#facturacion">Cómo se factura</a>
+                </li>
               </ol>
             </li>
             <li>
@@ -663,9 +666,11 @@ export default function GuiaPage() {
             <em>Bienvenido → Quiero registrar mi negocio</em>).
           </li>
           <li>
-            Completá el asistente: datos del negocio, categoría, plan y módulos que
-            necesitás, y tus datos de contacto (usá el <strong>mismo correo</strong> con el
-            que vas a iniciar sesión en la app).
+            Completá el asistente: datos del negocio, al menos un módulo (venta de
+            productos, gastronomía, hotelería o servicios profesionales), si tenés más
+            de una sucursal o más de 5 usuarios, si querés un sitio comercial, Copi y el
+            plan. Usá el <strong>mismo correo</strong> con el que vas a iniciar sesión
+            en la app. Al crear la organización tenés <strong>30 días de prueba</strong>.
           </li>
           <li>
             Enviá la solicitud. El equipo de Nexolia revisa y confirma el alta (no es
@@ -735,6 +740,60 @@ export default function GuiaPage() {
         <p>
           Si ya tenés cuenta pero aún no estás en ningún negocio, también podés escanear
           el QR desde la pantalla de bienvenida o desde onboarding.
+        </p>
+
+        <h3 id="facturacion">1.3 Cómo se factura</h3>
+        <p>
+          Al crear la organización hay <strong>30 días de prueba</strong>. Durante la
+          prueba no se cobra. La facturación empieza cuando termina ese período. El pago
+          se coordina con Nexolia: en el alta todavía no hay cobro online.
+        </p>
+        <p>Los precios son mensuales, en pesos:</p>
+        <ul>
+          <li>
+            <strong>Básico: $55.000.</strong> Un solo módulo, hasta 5 usuarios, 1
+            sucursal y Copi básico.
+          </li>
+          <li>
+            <strong>Pro: $70.000.</strong> Un solo módulo, hasta 5 usuarios, 1 sucursal
+            y Copi Pro.
+          </li>
+          <li>
+            <strong>Sitio comercial</strong> con los temas de Nexolia: +$30.000 en
+            cualquier plan. Aparece como una línea aparte en el detalle.
+          </li>
+          <li>
+            <strong>Enterprise</strong> parte del precio Pro ($70.000). Eso cubre el
+            primer módulo, Copi Pro, 5 usuarios y 1 sucursal.
+          </li>
+        </ul>
+        <p>
+          Enterprise queda elegido solo, y Básico y Pro dejan de estar disponibles, si
+          pasa alguna de estas cosas:
+        </p>
+        <ul>
+          <li>Elegís más de un módulo.</li>
+          <li>Indicás que tenés más de una sucursal.</li>
+          <li>Indicás que tenés más de 5 usuarios.</li>
+        </ul>
+        <p>
+          En Enterprise, Copi es Copi Pro. Los extras se suman sobre la base de $70.000:
+        </p>
+        <ul>
+          <li>
+            Cada módulo a partir del segundo: +$30.000 y 2 usuarios incluidos. Con 3
+            módulos, los módulos extra son $60.000 (2 × $30.000) y los usuarios
+            incluidos son 9 (5 + 4).
+          </li>
+          <li>Cada sucursal a partir de la segunda: +$30.000.</li>
+          <li>
+            Cada paquete de 5 usuarios por encima de los incluidos: +$30.000.
+          </li>
+        </ul>
+        <p>
+          El ciclo anual equivale a 11 meses (1 mes gratis). Sobre el precio de lista,
+          los primeros 6 meses tienen 50% de descuento. El primer cobro se calcula
+          después de los 30 días de prueba.
         </p>
 
         <h2 id="acceso">2. Acceso y cuenta</h2>

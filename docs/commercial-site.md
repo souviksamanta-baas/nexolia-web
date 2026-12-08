@@ -46,11 +46,13 @@ Source of truth: **Admin → Planes** via `GET /public/plans` (same catalog as C
 
 | Plan | Default monthly | Default annual |
 | --- | --- | --- |
-| Básico | `$65.000` | `$715.000` |
-| Pro | `$85.000` | `$935.000` |
-| Enterprise | Precio a medida | — |
+| Básico | `$55.000` | `$605.000` |
+| Pro | `$70.000` | `$770.000` |
+| Enterprise | Desde `$70.000` | 11 × el mes cotizado |
 
-Annual = 11 months. Trial 15 days. Launch discount 50% off first 6 months. Starter is inactive.
+Básico y Pro incluyen 1 módulo, hasta 5 usuarios y 1 sucursal. El sitio comercial suma `$30.000`. Enterprise se elige solo con más de un módulo, más de una sucursal o más de 5 usuarios. Cada módulo extra suma `$30.000` y 2 usuarios; cada sucursal extra y cada paquete de 5 usuarios extra suman `$30.000`.
+
+Annual = 11 months. Trial 30 days. Launch discount 50% off first 6 months. Starter is inactive.
 
 ## Admin portal / API
 
