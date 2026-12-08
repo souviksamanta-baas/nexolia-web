@@ -291,34 +291,12 @@ const ACCESS_HEADERS = [
   "Empleado",
 ] as const;
 
-type FlagCell = "Sí" | "No" | "—" | "Se puede habilitar";
-
 type FlagRow = {
   flag: string;
   fallback: string;
   controls: string;
   where: string;
-  venta?: FlagCell;
-  gastronomia?: FlagCell;
-  hoteleria?: FlagCell;
-  servicios?: FlagCell;
-  basico?: FlagCell;
-  pro?: FlagCell;
-  enterprise?: FlagCell;
 };
-
-function flagCell(value: FlagCell | undefined): FlagCell {
-  return value ?? "—";
-}
-
-const FLAG_MODULE_HEADERS = [
-  "Venta de productos",
-  "Gastronomía",
-  "Hotelería",
-  "Servicios profesionales",
-] as const;
-
-const FLAG_PLAN_HEADERS = ["Básico", "Pro", "Enterprise"] as const;
 
 const FLAG_ROWS: FlagRow[] = [
   {
@@ -360,83 +338,56 @@ const FLAG_ROWS: FlagRow[] = [
   {
     flag: "copi_enabled",
     fallback: "Siempre activo",
-    controls: "La pantalla de Copi y el asistente de Inicio. Depende del plan.",
+    controls: "La pantalla de Copi y el asistente de Inicio.",
     where: "La app lo fuerza en true. El API de Copi lo exige junto con el flag de cada capacidad.",
-    basico: "Sí",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "copi_basic_reports",
     fallback: "Siempre activo",
-    controls: "Resúmenes básicos de Copi. Depende del plan.",
+    controls: "Resúmenes básicos de Copi.",
     where: "La app lo fuerza en true.",
-    basico: "Sí",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "copi_freeform_questions",
     fallback: "Siempre activo",
-    controls: "Preguntas libres a Copi. Depende del plan.",
+    controls: "Preguntas libres a Copi.",
     where: "La app lo fuerza en true. El API solo responde si copi_enabled y este flag están en true.",
-    basico: "Sí",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "commerce_pos",
     fallback: "Activo",
     controls: "Vender.",
     where: "Más oculta la fila si está en false. La API de ventas no vuelve a leer este flag.",
-    venta: "Sí",
-    gastronomia: "Sí",
-    hoteleria: "Sí",
-    servicios: "No",
   },
   {
     flag: "commerce_inventory",
     fallback: "Activo",
     controls: "Gestionar stock, agregar producto y el acceso a inventario en Inicio.",
     where: "Más y FeatureGate.",
-    venta: "Sí",
-    gastronomia: "Sí",
-    hoteleria: "Sí",
-    servicios: "No",
   },
   {
     flag: "commerce_lots",
     fallback: "Activo",
     controls: "Lotes y movimientos.",
     where: "Más.",
-    venta: "Sí",
-    servicios: "No",
   },
   {
     flag: "commerce_purchases",
     fallback: "Activo",
     controls: "Cargar y gestionar compras.",
     where: "Más.",
-    venta: "Sí",
-    gastronomia: "Sí",
-    servicios: "No",
   },
   {
     flag: "commerce_suppliers",
     fallback: "Activo",
     controls: "Proveedores.",
     where: "Más.",
-    venta: "Sí",
-    gastronomia: "Sí",
-    servicios: "No",
   },
   {
     flag: "commerce_nav_shortcut",
     fallback: "Activo",
     controls: "Se guarda, pero no elige el atajo de la barra inferior.",
     where: "El atajo visible sale de organizations.nav_shortcut. Ninguna pantalla lee este flag.",
-    venta: "Sí",
-    servicios: "No",
   },
   {
     flag: "billing_quotes",
@@ -467,10 +418,6 @@ const FLAG_ROWS: FlagRow[] = [
     fallback: "Apagado",
     controls: "Agenda en Más y el bloque de turnos en Inicio.",
     where: "Más y FeatureGate. Copi no llama las herramientas de turnos si está en false.",
-    venta: "No",
-    gastronomia: "No",
-    hoteleria: "No",
-    servicios: "Sí",
   },
   {
     flag: "notifications",
@@ -513,77 +460,40 @@ const FLAG_ROWS: FlagRow[] = [
     fallback: "Apagado",
     controls: "Cambiar de sucursal. Crear, editar y marcar la principal sigue siendo solo dueño o co-dueño.",
     where: "Configuración del negocio en la app. Enterprise no lo enciende solo: queda opt-in.",
-    basico: "No",
-    pro: "No",
-    enterprise: "Se puede habilitar",
   },
   {
     flag: "copi_pro_agent",
     fallback: "Activo. Pro y superiores lo dejan en true",
-    controls: "Las acciones de Copi que escriben datos (tareas, stock, caja, turnos). Depende del plan.",
+    controls: "Las acciones de Copi que escriben datos (tareas, stock, caja, turnos).",
     where: "El API lo exige para ejecutar acciones. La app trata copi_enabled como Copi Pro al listar preguntas, así que no las esconde con este flag.",
-    basico: "No",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "copi_voice",
     fallback: "Activo. Pro y superiores lo dejan en true",
-    controls: "El micrófono de Copi. Depende del plan.",
+    controls: "El micrófono de Copi.",
     where: "FeatureGate de la app y el API de voz.",
-    basico: "No",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "copi_vision",
     fallback: "Activo. Pro y superiores lo dejan en true",
-    controls: "Adjuntar una imagen en Copi. Depende del plan.",
+    controls: "Adjuntar una imagen en Copi.",
     where: "FeatureGate de la app y el API de visión.",
-    basico: "No",
-    pro: "Sí",
-    enterprise: "Sí",
   },
   {
     flag: "copi_custom_reports",
     fallback: "Activo. Pro y superiores lo dejan en true",
-    controls: "Reportes a medida de Copi. Depende del plan.",
+    controls: "Reportes a medida de Copi.",
     where: "API de reportes de Copi.",
-    basico: "No",
-    pro: "Sí",
-    enterprise: "Sí",
-  },
-  {
-    flag: "gastronomy",
-    fallback: "Apagado",
-    controls: "Gastronomía: mesas, carta, cuentas y cocina.",
-    where: "El módulo de gastronomía muestra ese bloque en la app.",
-    venta: "No",
-    gastronomia: "Sí",
-    hoteleria: "No",
-    servicios: "No",
-  },
-  {
-    flag: "hoteleria",
-    fallback: "Apagado",
-    controls: "Hotelería: habitaciones, estadías y reservas.",
-    where: "El módulo de hotelería muestra ese bloque en la app.",
-    venta: "No",
-    gastronomia: "No",
-    hoteleria: "Sí",
-    servicios: "No",
   },
   {
     flag: "services",
     fallback: "Apagado",
-    controls: "Servicios profesionales: turnos, equipo y prestaciones.",
-    where: "El módulo de servicios profesionales enciende este flag.",
-    venta: "No",
-    gastronomia: "No",
-    hoteleria: "No",
-    servicios: "Sí",
+    controls: "Reservado para el escritorio de servicios.",
+    where: "Solo se guarda. Ninguna pantalla lo consulta.",
   },
 ];
+
+const FLAG_HEADERS = ["Flag", "Default", "Qué controla", "Dónde se aplica"] as const;
 
 function FeatureFlagTable() {
   return (
@@ -591,19 +501,8 @@ function FeatureFlagTable() {
       <table className="guide-flag-table">
         <thead>
           <tr>
-            <th rowSpan={2}>Flag</th>
-            <th rowSpan={2}>Default</th>
-            <th rowSpan={2}>Qué controla</th>
-            <th rowSpan={2}>Dónde se aplica</th>
-            <th colSpan={4}>Módulo</th>
-            <th colSpan={3}>Plan</th>
-          </tr>
-          <tr>
-            {FLAG_MODULE_HEADERS.map((header) => (
-              <th key={header}>{header}</th>
-            ))}
-            {FLAG_PLAN_HEADERS.map((header) => (
-              <th key={header}>{header}</th>
+            {FLAG_HEADERS.map((h) => (
+              <th key={h}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -614,13 +513,6 @@ function FeatureFlagTable() {
               <td data-label="Default">{row.fallback}</td>
               <td data-label="Qué controla">{row.controls}</td>
               <td data-label="Dónde se aplica">{row.where}</td>
-              <td data-label="Venta de productos">{flagCell(row.venta)}</td>
-              <td data-label="Gastronomía">{flagCell(row.gastronomia)}</td>
-              <td data-label="Hotelería">{flagCell(row.hoteleria)}</td>
-              <td data-label="Servicios profesionales">{flagCell(row.servicios)}</td>
-              <td data-label="Básico">{flagCell(row.basico)}</td>
-              <td data-label="Pro">{flagCell(row.pro)}</td>
-              <td data-label="Enterprise">{flagCell(row.enterprise)}</td>
             </tr>
           ))}
         </tbody>
@@ -733,7 +625,7 @@ export default function GuiaPage() {
               <a href="#accesos">Accesos por rol</a>
             </li>
             <li>
-              <a href="#feature-flags">Cómo se implementa un feature flag</a>
+              <a href="#feature-flags">Feature flags</a>
             </li>
           </ol>
         </nav>
@@ -1567,11 +1459,7 @@ export default function GuiaPage() {
         </ol>
         <p className="guide-note">
           Default es el valor cuando el negocio no trae ese flag. “Siempre activo”
-          significa que la app lo deja en true aunque el jsonb diga false. Las
-          columnas de módulo dicen qué flag enciende ese módulo. Las columnas de
-          plan aplican a Copi y a multisucursal: Copi Pro depende del plan (Básico
-          no lo incluye; Pro y Enterprise sí). «Sí» lo enciende, «No» lo deja
-          apagado y «—» no corresponde a esa columna.
+          significa que la app lo deja en true aunque el jsonb diga false.
         </p>
 
         <FeatureFlagTable />
