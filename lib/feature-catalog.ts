@@ -22,6 +22,7 @@ export type FeatureFlagKey =
   | "services"
   | "gastronomy"
   | "hoteleria"
+  | "clients"
   | "public_site"
   | "copi_pro_agent"
   | "copi_voice"
@@ -50,6 +51,7 @@ export interface FeatureServiceOption {
 }
 
 export type ModuleId =
+  | "clientes"
   | "gastronomia"
   | "hoteleria"
   | "servicios_profesionales"
@@ -66,11 +68,18 @@ export interface HighLevelModule {
 /** Paso 2 — módulos de alto nivel, ordenados A→Z. */
 const HIGH_LEVEL_MODULE_LIST: HighLevelModule[] = [
   {
+    id: "clientes",
+    title: "Clientes",
+    description: "CRM con índice, reputación, recordatorios y no-show",
+    flags: ["clients"],
+  },
+  {
     id: "gastronomia",
     title: "Gastronomía",
     description: "Mesas, carta, pedidos y cuentas del salón",
     flags: [
       "gastronomy",
+      "clients",
       "commerce_pos",
       "commerce_inventory",
       "commerce_purchases",
@@ -79,15 +88,15 @@ const HIGH_LEVEL_MODULE_LIST: HighLevelModule[] = [
   },
   {
     id: "hoteleria",
-    title: "Hotelería",
-    description: "Habitaciones, estadías y cobros de alojamiento",
-    flags: ["hoteleria", "commerce_pos", "commerce_inventory"],
+    title: "Alojamiento",
+    description: "Complejos, habitaciones, estadías, huéspedes y cuenta",
+    flags: ["hoteleria", "clients", "commerce_pos", "commerce_inventory"],
   },
   {
     id: "servicios_profesionales",
-    title: "Servicios profesionales",
-    description: "Turnos, equipo y reservas",
-    flags: ["services", "appointments"],
+    title: "Servicios",
+    description: "Catálogo, equipo, espacios, reservas y comisiones",
+    flags: ["services", "clients", "appointments"],
   },
   {
     id: "venta_productos",
@@ -184,6 +193,30 @@ export const FEATURE_SERVICE_OPTIONS: FeatureServiceOption[] = [
     title: "Agenda",
     description: "Agregá y administrá turnos",
     group: "Agenda",
+  },
+  {
+    key: "services",
+    title: "Servicios",
+    description: "Catálogo, equipo, espacios, reservas y comisiones",
+    group: "Hospitalidad",
+  },
+  {
+    key: "hoteleria",
+    title: "Alojamiento",
+    description: "Complejos, habitaciones, estadías, huéspedes y cuenta",
+    group: "Hospitalidad",
+  },
+  {
+    key: "gastronomy",
+    title: "Gastronomía",
+    description: "Mesas, carta, pedidos y cuentas del salón",
+    group: "Hospitalidad",
+  },
+  {
+    key: "clients",
+    title: "Clientes",
+    description: "CRM con índice, reputación, recordatorios y no-show",
+    group: "Hospitalidad",
   },
   {
     key: "multi_sucursales",
