@@ -488,8 +488,34 @@ const FLAG_ROWS: FlagRow[] = [
   {
     flag: "services",
     fallback: "Apagado",
-    controls: "Reservado para el escritorio de servicios.",
-    where: "Solo se guarda. Ninguna pantalla lo consulta.",
+    controls:
+      "Servicios en el escritorio: catálogo, reservas, espacios, liquidaciones y resultados.",
+    where:
+      "La web-app esconde el ítem del menú y vuelve a Inicio. En la app, Más esconde la fila. Copi no consulta ni modifica servicios.",
+  },
+  {
+    flag: "gastronomy",
+    fallback: "Apagado",
+    controls:
+      "Gastronomía en el escritorio: cuentas, plano, reservas, lista de espera, pedidos y cocina, carta, insumos, mermas y reportes.",
+    where:
+      "La web-app esconde el ítem del menú y vuelve a Inicio. En la app, Más esconde la fila.",
+  },
+  {
+    flag: "hoteleria",
+    fallback: "Apagado",
+    controls:
+      "Alojamiento: habitaciones y cabañas, reservas, complejos, huéspedes y cuenta de estadía.",
+    where:
+      "La web-app esconde el ítem del menú y vuelve a Inicio. En la app, Más esconde la fila. Copi no consulta ni guarda estadías.",
+  },
+  {
+    flag: "clients",
+    fallback: "Apagado",
+    controls:
+      "CRM: fichas, índice y reputación, recordatorios, no-show y huéspedes. En el escritorio también cubre el equipo de servicios y proveedores, que están en ese menú.",
+    where:
+      "La web-app esconde CRM y vuelve a Inicio. En la app, Más esconde Clientes. Copi no lista clientes ni cambia la reputación.",
   },
 ];
 
@@ -1512,8 +1538,11 @@ export default function GuiaPage() {
             otra vez antes de responder, de usar voz o visión, o de consultar turnos.
           </li>
           <li>
-            La web-app no lee estos flags. Si la pantalla está en su menú, se muestra
-            igual.
+            La web-app lee <strong>services</strong>, <strong>gastronomy</strong>,{" "}
+            <strong>hoteleria</strong> y <strong>clients</strong>. Con el flag en false
+            esconde ese módulo y, si la pantalla estaba abierta, vuelve a Inicio. El
+            resto de los flags no cambia el menú del escritorio. Un negocio cuyo nombre
+            incluye Champaquí se muestra con esos cuatro módulos activos.
           </li>
         </ol>
         <p className="guide-note">
