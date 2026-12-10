@@ -887,6 +887,9 @@ table.data a:hover {
   gap: 1rem;
   align-items: start;
 }
+.split-view.split-view-half {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
 .list-panel,
 .detail-panel {
   background: var(--surface);
@@ -2331,6 +2334,9 @@ table.data a:hover {
   }
 }
 @media (max-width: 800px) {
+  .split-view.split-view-half {
+    grid-template-columns: 1fr;
+  }
   .sidebar {
     transform: translateX(-100%);
   }

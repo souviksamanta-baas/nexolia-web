@@ -59,7 +59,11 @@ export function OrganizacionesWorkspace({
   const isDeleted = activeState === "deleted";
 
   return (
-    <div className="split-view">
+    <>
+      <div style={{ marginBottom: "0.75rem" }}>
+        <CreateOrganizationForm />
+      </div>
+      <div className="split-view split-view-half">
       {orgs.length === 0 ? (
         <div className="list-panel">
           <p className="muted" style={{ padding: "1rem" }}>
@@ -77,9 +81,6 @@ export function OrganizacionesWorkspace({
         />
       )}
 
-      <div style={{ padding: "0 0 0.75rem" }}>
-        <CreateOrganizationForm />
-      </div>
       <aside className="detail-panel">
         {active ? (
           <>
@@ -161,6 +162,7 @@ export function OrganizacionesWorkspace({
           <p className="muted">Seleccioná una organización para ver el detalle.</p>
         )}
       </aside>
-    </div>
+      </div>
+    </>
   );
 }
